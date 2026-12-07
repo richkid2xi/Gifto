@@ -1,0 +1,9 @@
+[programs.devnet]
+gifto_escrow = "Fxs1kvBWrbb12Kx4gYXoBf697JPDPRWY8HhB6xfZFMjA"
+
+[provider]
+cluster = "devnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "cargo test"

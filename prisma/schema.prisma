@@ -1,0 +1,196 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TransferAsset {
+  SOL
+  USDC
+  PYTH
+}
+
+enum TransferStatus {
+  PREPARING
+  LOCKED
+  CLAIMING
+  ESCROW_SETTLED
+  PAYOUT_INITIATED
+  PAYOUT_FAILED
+  COMPLETED
+  CLAIMED
+  PAYOUT_PENDING
+  PAID_OUT
+  EXPIRED
+  REFUNDED
+  FAILED
+}
+
+enum PayoutStatus {
+  PENDING
+  QUEUED
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model Quote {
+  id              String        @id @default(uuid()) @db.Uuid
+  senderWallet    String
+  asset           TransferAsset
+  amountGhs       Decimal       @db.Decimal(36, 12)
+  tokenPriceGhs   Decimal       @db.Decimal(36, 18)
+  amountToken     Decimal       @db.Decimal(36, 18)
+  amountAtomic    BigInt
+  expiresAt       DateTime
+  consumedAt      DateTime?
+  createdAt       DateTime      @default(now())
+
+  @@index([senderWallet, expiresAt])
+}
+
+model Transfer {
+  id               String                @id @default(uuid()) @db.Uuid
+  senderWallet     String
+  senderName       String?
+  recipientName    String
+  message          String?
+  asset            TransferAsset
+  amountGhs        Decimal               @db.Decimal(36, 12)
+  amountToken      Decimal               @db.Decimal(36, 18)
+  amountAtomic     BigInt
+  mintAddress      String?
+  escrowAddress    String?
+  chainGiftId      String                @unique
+  transactionSignature String?           @unique
+  settlementSignature String?            @unique
+  settlementTransaction String?           @db.Text
+  settlementLastValidBlockHeight BigInt?
+  settledAt        DateTime?
+  status           TransferStatus        @default(PREPARING)
+  expiresAt        DateTime
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+  claimToken       ClaimToken?
+  pinVerification  PinVerification?
+  claimSessions    ClaimSession[]
+  feedback         GiftFeedback?
+  statusEvents     TransferStatusEvent[]
+  payouts          Payout[]
+
+  @@index([senderWallet, createdAt])
+  @@index([status, expiresAt])
+}
+
+model ClaimToken {
+  id          String    @id @default(uuid()) @db.Uuid
+  transferId  String    @unique @db.Uuid
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  redeemedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  transfer    Transfer  @relation(fields: [transferId], references: [id], onDelete: Cascade)
+}
+
+model PinVerification {
+  id             String    @id @default(uuid()) @db.Uuid
+  transferId     String    @unique @db.Uuid
+  pinHash        String
+  salt           String
+  failedAttempts Int       @default(0)
+  lockedUntil    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  transfer       Transfer  @relation(fields: [transferId], references: [id], onDelete: Cascade)
+}
+
+model ClaimSession {
+  id         String    @id @default(uuid()) @db.Uuid
+  transferId String    @db.Uuid
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  createdAt  DateTime  @default(now())
+  transfer   Transfer  @relation(fields: [transferId], references: [id], onDelete: Cascade)
+
+  @@index([transferId, expiresAt])
+}
+
+model GiftFeedback {
+  id         String   @id @default(uuid()) @db.Uuid
+  transferId String   @unique @db.Uuid
+  message    String?  @db.VarChar(140)
+  reaction   String?  @db.VarChar(16)
+  rating     Int?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  transfer   Transfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+}
+
+model WalletAuthChallenge {
+  id            String   @id @default(uuid()) @db.Uuid
+  walletAddress String
+  nonceHash     String   @unique
+  expiresAt     DateTime
+  consumedAt    DateTime?
+  createdAt     DateTime @default(now())
+
+  @@index([walletAddress, expiresAt])
+}
+
+model WalletAccessSession {
+  id            String   @id @default(uuid()) @db.Uuid
+  walletAddress String
+  tokenHash     String   @unique
+  expiresAt     DateTime
+  createdAt     DateTime @default(now())
+
+  @@index([walletAddress, expiresAt])
+}
+
+model TransferStatusEvent {
+  id          String         @id @default(uuid()) @db.Uuid
+  transferId  String         @db.Uuid
+  fromStatus  TransferStatus?
+  toStatus    TransferStatus
+  reason      String?
+  createdAt   DateTime       @default(now())
+  transfer    Transfer       @relation(fields: [transferId], references: [id], onDelete: Cascade)
+
+  @@index([transferId, createdAt])
+}
+
+model Payout {
+  id                String       @id @default(uuid()) @db.Uuid
+  transferId        String       @db.Uuid
+  provider          String
+  status            PayoutStatus @default(QUEUED)
+  amountGhs         Decimal      @db.Decimal(36, 12)
+  currency          String       @default("GHS")
+  idempotencyKey    String       @unique
+  providerReference String?      @unique
+  recipientCode     String?
+  providerEventAt   DateTime?
+  submissionLeaseUntil DateTime?
+  failureCode       String?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  transfer          Transfer     @relation(fields: [transferId], references: [id], onDelete: Cascade)
+
+  @@index([transferId, createdAt])
+  @@index([status, createdAt])
+}
+
+model ProviderWebhookEvent {
+  id          String   @id @default(uuid()) @db.Uuid
+  provider    String
+  eventId     String
+  reference   String
+  eventTime   DateTime
+  receivedAt  DateTime @default(now())
+
+  @@unique([provider, eventId])
+  @@index([provider, reference, eventTime])
+}
