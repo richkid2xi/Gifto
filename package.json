@@ -20,7 +20,7 @@
     "db:deploy": "prisma migrate deploy",
     "postinstall": "prisma generate",
     "initialize:escrow": "tsx server/initializeEscrow.ts",
-    "build": "vite build && esbuild api/index.ts --bundle --outfile=api/index.js --platform=node --format=esm --external:@prisma/client --external:@solana/kit --external:@solana/kit-plugin-rpc --external:@solana/kit-plugin-wallet --external:@solana/react --external:dotenv --external:express --external:qrcode.react --external:react --external:react-dom --external:react-router --external:zod --external:node:crypto --external:node:fs --external:node:path",
+    "build": "vite build",
     "preview": "vite preview",
     "format": "oxfmt"
   },
@@ -45,7 +45,6 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^6.0.0",
-    "esbuild": "^0.28.2",
     "oxfmt": "^0.76.0",
     "prisma": "^6.19.3",
     "tailwindcss": "^4.0.0",
