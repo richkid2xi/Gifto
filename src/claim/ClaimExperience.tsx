@@ -1443,7 +1443,7 @@ export default function ClaimExperience() {
       robots.name = "robots";
       document.head.appendChild(robots);
     }
-    robots.content = "noindex,nofollow";
+    robots.content = "noindex, nofollow";
     let referrer = document.querySelector('meta[name="referrer"]') as HTMLMetaElement | null;
     if (!referrer) {
       referrer = document.createElement("meta");

@@ -1,10 +1,14 @@
 {
-  "description": "Gifto helps people send money to anyone in Ghana through a shareable link, so recipients can claim cedis directly to their MoMo number without a wallet.",
+  "title": "Gifto — Send Crypto Gifts by Link, Claim to Mobile Money",
+  "description": "Send crypto by link. Recipients claim Ghana cedis straight to MoMo — no wallet, no app, no signup required.",
   "robots": {
-    "index": false
+    "index": true
   },
   "accessibility": {
     "addBypassLinks": false,
     "ignoreReducedMotion": false
+  },
+  "openGraph": {
+    "image": "/og-image.png"
   }
 }

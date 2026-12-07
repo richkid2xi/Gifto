@@ -517,7 +517,7 @@ function FloatingConverter({ inApp = false }: { inApp?: boolean }) {
         <div className="floating-converter-popover" role="dialog" aria-label="CoinGecko live converter">
           <div className="converter-header">
             <span className="converter-title">
-              <img src="/coingecko.svg" alt="" className="coingecko-logo-xs" />
+<img src="/coingecko.svg" alt="CoinGecko" className="coingecko-logo-xs" />
               Live CoinGecko Converter
             </span>
             <div className="converter-header-actions">
@@ -617,7 +617,7 @@ function FloatingConverter({ inApp = false }: { inApp?: boolean }) {
         aria-expanded={open}
         title="Live CoinGecko converter"
       >
-        <img src="/coingecko.svg" alt="" className="coingecko-logo-sm" />
+        <img src="/coingecko.svg" alt="CoinGecko" className="coingecko-logo-sm" />
         <span>
           {Number.isFinite(unitPrice) && unitPrice > 0
             ? `${asset} · ${currency === "ghs" ? "GH¢" : "$"}${unitPrice.toLocaleString("en-GH", { maximumFractionDigits: 2 })}`
@@ -826,7 +826,7 @@ function Landing({
       <section className="hero container">
         <div className="hero-copy">
           <h1>Send money to anyone in Ghana.</h1>
-          <h1 className="muted-headline">They get cedis, not crypto.</h1>
+          <h2 className="muted-headline">They get cedis, not crypto.</h2>
           <p>
             You fund the gift, we create a private link, and the person you choose receives Ghana
             cedis in their mobile money account.
@@ -2027,7 +2027,7 @@ function Dashboard({ go }: { go: (to: string) => void }) {
             target="_blank"
             rel="noopener noreferrer"
           >
-            <img src="/coingecko.svg" alt="" className="coingecko-logo-xs" />
+            <img src="/coingecko.svg" alt="CoinGecko" className="coingecko-logo-xs" />
             <span>Live GHS valuations by CoinGecko API</span>
           </a>
         </section>
@@ -3517,7 +3517,7 @@ function SettingsPage({ go }: { go: (to: string) => void }) {
             target="_blank"
             rel="noopener noreferrer"
           >
-            <img src="/coingecko.svg" alt="" className="coingecko-logo-xs" />
+            <img src="/coingecko.svg" alt="CoinGecko" className="coingecko-logo-xs" />
             <span>Treasury valuations by CoinGecko API</span>
           </a>
         </section>
@@ -3712,6 +3712,13 @@ function AppContent() {
     setSenderName(savedName);
     setSenderNameInput(savedName);
   }, [walletAddress]);
+  useEffect(() => {
+    const isPrivate = path.startsWith("/app") || path.startsWith("/claim/");
+    const meta = document.querySelector('meta[name="robots"]');
+    if (meta) {
+      meta.setAttribute("content", isPrivate ? "noindex, nofollow" : "index, follow");
+    }
+  }, [path]);
   const activeSenderName = profileWalletAddress === walletAddress ? senderName : "";
   const submitSenderName = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

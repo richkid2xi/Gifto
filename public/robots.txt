@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Allow: /og-image.png
+Disallow: /api/
+Disallow: /app
+Disallow: /claim/
+
+Sitemap: https://gifto-richardelikem31-4417s-projects.vercel.app/sitemap.xml
