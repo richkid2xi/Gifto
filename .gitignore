@@ -32,3 +32,5 @@ AGENTS.md
 CLAUDE.md
 HANDOFF.md
 PRESENTATION.md
+.vercel
+.env*
