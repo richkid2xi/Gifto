@@ -303,7 +303,9 @@ export function getLiveWalletTransfers(
     `/wallets/${encodeURIComponent(walletAddress)}/transfers`,
   )
     .then(({ transfers }) => {
-      transferCache.set(walletAddress, { value: transfers, timestamp: Date.now() });
+      if (transferRequests.get(walletAddress) === requestPromise) {
+        transferCache.set(walletAddress, { value: transfers, timestamp: Date.now() });
+      }
       return transfers;
     })
     .finally(() => {
