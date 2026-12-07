@@ -158,10 +158,10 @@ SOL for fee periods.
 
 ## Configure Environment
 
-` .env ` is local‑only and ignored by Git. This checkout includes a blank
-`.env`; `.env.example` is the shareable template. Fill values only in `.env` or
-your deployment secret manager. **Never commit `.env`, private keys, provider
-keys, or populated environment files.**
+` .env ` is local‑only and ignored by Git. Create your local `.env` from the
+shareable `.env.example` template. Fill values only in `.env` or your deployment
+secret manager. **Never commit `.env`, private keys, provider keys, or populated
+environment files.**
 
 | Variable | Required for | How to obtain / purpose |
 |----------|-------------|------------------------|
