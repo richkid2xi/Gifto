@@ -1,4 +1,10 @@
-import { createHash, randomBytes, randomInt, scrypt as callbackScrypt, timingSafeEqual } from 'node:crypto';
+import {
+  createHash,
+  randomBytes,
+  randomInt,
+  scrypt as callbackScrypt,
+  timingSafeEqual,
+} from "node:crypto";
 
 const hashLength = 64;
 const scryptOptions = {
@@ -18,15 +24,15 @@ function derivePin(pin: string, salt: Buffer, pepper: string): Promise<Buffer> {
 }
 
 export function createClaimToken(): string {
-  return randomBytes(32).toString('base64url');
+  return randomBytes(32).toString("base64url");
 }
 
 export function hashClaimToken(token: string): string {
-  return createHash('sha256').update(token).digest('hex');
+  return createHash("sha256").update(token).digest("hex");
 }
 
 export function createPin(): string {
-  return String(randomInt(0, 10_000)).padStart(4, '0');
+  return String(randomInt(0, 10_000)).padStart(4, "0");
 }
 
 export async function hashPin(pin: string, pepper: string) {
@@ -34,14 +40,19 @@ export async function hashPin(pin: string, pepper: string) {
   const derived = await derivePin(pin, salt, pepper);
 
   return {
-    salt: salt.toString('base64url'),
-    hash: derived.toString('base64url'),
+    salt: salt.toString("base64url"),
+    hash: derived.toString("base64url"),
   };
 }
 
-export async function verifyPin(pin: string, saltValue: string, hashValue: string, pepper: string): Promise<boolean> {
-  const salt = Buffer.from(saltValue, 'base64url');
-  const expected = Buffer.from(hashValue, 'base64url');
+export async function verifyPin(
+  pin: string,
+  saltValue: string,
+  hashValue: string,
+  pepper: string,
+): Promise<boolean> {
+  const salt = Buffer.from(saltValue, "base64url");
+  const expected = Buffer.from(hashValue, "base64url");
   if (salt.length !== 16 || expected.length !== hashLength) return false;
   const actual = await derivePin(pin, salt, pepper);
   return timingSafeEqual(actual, expected);

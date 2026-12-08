@@ -1,6 +1,13 @@
-export type GiftStatus = 'available' | 'claimed' | 'expired';
-export type DemoScenario = 'default' | 'claimed' | 'expired' | 'invalid' | 'payoutfail' | 'slow' | 'kyc';
-export type MomoNetwork = 'mtn' | 'telecel' | 'at';
+export type GiftStatus = "available" | "claimed" | "expired";
+export type DemoScenario =
+  | "default"
+  | "claimed"
+  | "expired"
+  | "invalid"
+  | "payoutfail"
+  | "slow"
+  | "kyc";
+export type MomoNetwork = "mtn" | "telecel" | "at";
 
 export interface Gift {
   id: string;
@@ -38,7 +45,7 @@ export interface PayoutDetails {
   ghanaCard?: string;
 }
 
-export type PayoutState = 'idle' | 'securing' | 'preparing' | 'sending' | 'paid' | 'failed';
+export type PayoutState = "idle" | "securing" | "preparing" | "sending" | "paid" | "failed";
 
 export interface PayoutStatus {
   state: PayoutState;
@@ -47,8 +54,8 @@ export interface PayoutStatus {
 }
 
 export class ClaimApiError extends Error {
-  code: 'invalid' | 'pin' | 'expired' | 'claimed' | 'payout' | 'offline' | 'unavailable';
-  constructor(code: ClaimApiError['code'], message: string) {
+  code: "invalid" | "pin" | "expired" | "claimed" | "payout" | "offline" | "unavailable";
+  constructor(code: ClaimApiError["code"], message: string) {
     super(message);
     this.code = code;
   }

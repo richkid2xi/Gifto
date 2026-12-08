@@ -1,9 +1,14 @@
-import { RouterProvider } from 'react-router';
-import { ClientProvider } from '@solana/react';
-import { ToastViewport } from '../App';
-import { solanaClient } from '../lib/solana/client';
-import { router } from './routes';
+import { RouterProvider } from "react-router";
+import { ClientProvider } from "@solana/react";
+import { ToastViewport } from "../App";
+import { solanaClient } from "../lib/solana/client";
+import { router } from "./routes";
 
 export default function App() {
-  return <ClientProvider client={solanaClient}><RouterProvider router={router} /><ToastViewport /></ClientProvider>;
+  return (
+    <ClientProvider client={solanaClient}>
+      <RouterProvider router={router} />
+      <ToastViewport />
+    </ClientProvider>
+  );
 }

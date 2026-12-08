@@ -1,4 +1,4 @@
-import type { FeeBreakdown } from './types';
+import type { FeeBreakdown } from "./types";
 
 // TEMP: to be reworked
 export const FEE_RATE = 0.025;

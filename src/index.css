@@ -553,7 +553,9 @@
   text-decoration: none;
   font-size: 12px;
   font-weight: 600;
-  transition: border-color 0.16s ease, transform 0.16s ease;
+  transition:
+    border-color 0.16s ease,
+    transform 0.16s ease;
 }
 .coingecko-pill-link:hover {
   border-color: var(--green);
@@ -1638,7 +1640,9 @@ button.activity-row > svg {
   text-align: left;
   border-radius: 12px;
   text-decoration: none;
-  transition: border-color 0.16s ease, transform 0.16s ease;
+  transition:
+    border-color 0.16s ease,
+    transform 0.16s ease;
 }
 .token-picker .coingecko-card:hover {
   border-color: var(--green);
@@ -3784,7 +3788,10 @@ html::-webkit-scrollbar-thumb:hover {
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease;
 }
 .floating-converter-trigger:hover,
 .floating-converter-trigger.active {
@@ -3900,7 +3907,9 @@ html::-webkit-scrollbar-thumb:hover {
   color: var(--muted);
 }
 .converter-result strong {
-  font: 400 24px/1.15 "DM Serif Display", serif;
+  font:
+    400 24px/1.15 "DM Serif Display",
+    serif;
 }
 .converter-loading,
 .converter-error {

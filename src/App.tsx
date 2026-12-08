@@ -90,11 +90,7 @@ import {
   type PreparedTransfer,
 } from "./lib/giftoApi";
 import { solanaClient, type SolanaClient } from "./lib/solana/client";
-import {
-  UI_ENABLED_ASSETS,
-  getUiEnabledAssets,
-  isAssetUiEnabled,
-} from "./lib/tokenRegistry";
+import { UI_ENABLED_ASSETS, getUiEnabledAssets, isAssetUiEnabled } from "./lib/tokenRegistry";
 
 const supportedGiftAssets: ReadonlyArray<GiftAsset> = UI_ENABLED_ASSETS;
 
@@ -452,9 +448,22 @@ function Money({
 
 function SolanaIcon({ size = 20 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      aria-hidden="true"
+    >
       <circle cx="12" cy="12" r="10" fill="#14F195" />
-      <path d="M8 12c0-2.2 1.8-4 4-4s4 1.8 4 4-1.8 4-4 4" fill="none" stroke="#000" strokeWidth="2.5" />
+      <path
+        d="M8 12c0-2.2 1.8-4 4-4s4 1.8 4 4-1.8 4-4 4"
+        fill="none"
+        stroke="#000"
+        strokeWidth="2.5"
+      />
     </svg>
   );
 }
@@ -464,7 +473,9 @@ function FloatingConverter({ inApp = false }: { inApp?: boolean }) {
   const [amount, setAmount] = useState("1");
   const [asset, setAsset] = useState<GiftAsset>("USDC");
   const [currency, setCurrency] = useState<"ghs" | "usd">("ghs");
-  const [rates, setRates] = useState<Partial<Record<GiftAsset, { ghs: string | number; usd: string | number }>>>({});
+  const [rates, setRates] = useState<
+    Partial<Record<GiftAsset, { ghs: string | number; usd: string | number }>>
+  >({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [result, setResult] = useState<number | null>(null);
@@ -496,7 +507,9 @@ function FloatingConverter({ inApp = false }: { inApp?: boolean }) {
   }, [open]);
 
   const activeEntry = rates[asset];
-  const unitPrice = activeEntry ? Number(currency === "ghs" ? activeEntry.ghs : activeEntry.usd) : NaN;
+  const unitPrice = activeEntry
+    ? Number(currency === "ghs" ? activeEntry.ghs : activeEntry.usd)
+    : NaN;
 
   useEffect(() => {
     if (!amount || !Number.isFinite(unitPrice) || unitPrice <= 0 || loading) {
@@ -514,10 +527,14 @@ function FloatingConverter({ inApp = false }: { inApp?: boolean }) {
   return (
     <div className={`floating-converter ${inApp ? "in-app" : ""}`}>
       {open && (
-        <div className="floating-converter-popover" role="dialog" aria-label="CoinGecko live converter">
+        <div
+          className="floating-converter-popover"
+          role="dialog"
+          aria-label="CoinGecko live converter"
+        >
           <div className="converter-header">
             <span className="converter-title">
-<img src="/coingecko.svg" alt="CoinGecko" className="coingecko-logo-xs" />
+              <img src="/coingecko.svg" alt="CoinGecko" className="coingecko-logo-xs" />
               Live CoinGecko Converter
             </span>
             <div className="converter-header-actions">
@@ -865,7 +882,7 @@ function Landing({
 
       <section className="calculator container">
         <div>
-            <span className="section-index">01 / TRY IT</span>
+          <span className="section-index">01 / TRY IT</span>
           <h2>Know the amount before you send.</h2>
           <p>
             The estimate includes Gifto’s {serviceFeePercent}% service fee and expected delivery
@@ -1007,7 +1024,9 @@ function Landing({
                   </div>
                   <div className="coingecko-badges">
                     <span className={`change-pill ${positive ? "up" : "down"}`}>
-                      {change !== null ? `${change >= 0 ? "+" : ""}${change.toFixed(2)}% (24h)` : "Live"}
+                      {change !== null
+                        ? `${change >= 0 ? "+" : ""}${change.toFixed(2)}% (24h)`
+                        : "Live"}
                     </span>
                     {insight && (
                       <HealthBadge health={insight.routeHealth === "Liquid" ? "Liquid" : "Thin"} />
@@ -1024,7 +1043,12 @@ function Landing({
                     </strong>
                     {insight && insight.priceUsd > 0 && (
                       <small>
-                        ${insight.priceUsd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
+                        $
+                        {insight.priceUsd.toLocaleString("en-US", {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}{" "}
+                        USD
                         {insight.volume24hGhs
                           ? ` · 24h Vol GH¢${Math.round(insight.volume24hGhs).toLocaleString("en-GH")}`
                           : ""}
@@ -1041,10 +1065,22 @@ function Landing({
         </div>
         <div className="coingecko-pillars">
           {[
-            ["Live Quote Engine", "Locks GHS-to-SOL/USDC conversion rates for 120s before wallet signing."],
-            ["7-Day Route Health", "Uses 24h volatility & 7-day history to flag Liquid vs. Volatile routes."],
-            ["Portfolio Valuation", "Prices your connected Solana Devnet wallet balances in GH¢ in real time."],
-            ["Treasury Off-Ramp", "Values on-chain Solana Treasury reserves in GHS against Paystack float."],
+            [
+              "Live Quote Engine",
+              "Locks GHS-to-SOL/USDC conversion rates for 120s before wallet signing.",
+            ],
+            [
+              "7-Day Route Health",
+              "Uses 24h volatility & 7-day history to flag Liquid vs. Volatile routes.",
+            ],
+            [
+              "Portfolio Valuation",
+              "Prices your connected Solana Devnet wallet balances in GH¢ in real time.",
+            ],
+            [
+              "Treasury Off-Ramp",
+              "Values on-chain Solana Treasury reserves in GHS against Paystack float.",
+            ],
           ].map(([title, copy]) => (
             <div className="coingecko-pillar" key={title}>
               <strong>{title}</strong>
@@ -1884,8 +1920,11 @@ function Dashboard({ go }: { go: (to: string) => void }) {
   return (
     <>
       <PageHeading
-        eyebrow={new Date()
-          .toLocaleDateString("en-GH", { weekday: "long", day: "numeric", month: "long" })}
+        eyebrow={new Date().toLocaleDateString("en-GH", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+        })}
         title="Your Gifto dashboard"
         text={
           walletAddress
@@ -1949,13 +1988,14 @@ function Dashboard({ go }: { go: (to: string) => void }) {
                   {uiTokens.length > 0
                     ? `${uiTokens.length} assets read from Solana Devnet${
                         balances.unpricedAssets &&
-                        balances.unpricedAssets.filter((u) => isAssetUiEnabled(u as GiftAsset)).length > 0
+                        balances.unpricedAssets.filter((u) => isAssetUiEnabled(u as GiftAsset))
+                          .length > 0
                           ? ` · CoinGecko price unavailable for ${balances.unpricedAssets.filter((u) => isAssetUiEnabled(u as GiftAsset)).join(", ")}`
                           : ""
                       }`
                     : walletAddress
-                    ? "No demo balances are shown"
-                    : "Connect a wallet to load on-chain balances"}
+                      ? "No demo balances are shown"
+                      : "Connect a wallet to load on-chain balances"}
                 </small>
               </>
             )}
@@ -1990,28 +2030,28 @@ function Dashboard({ go }: { go: (to: string) => void }) {
               {balances.tokens
                 .filter((t) => isAssetUiEnabled(t.asset))
                 .map((token) => (
-                <div className="token-row" key={token.asset}>
-                  <span className={`token-logo ${token.asset.toLowerCase()}`}>
-                    {token.asset[0]}
-                  </span>
-                  <span>
-                    <strong>{token.asset}</strong>
-                    <small>
-                      {token.priceGhs
-                        ? `${token.name} · GH¢${Number(token.priceGhs).toLocaleString("en-GH", { maximumFractionDigits: 2 })}`
-                        : token.name}
-                    </small>
-                  </span>
-                  <span>
-                    <strong>{token.balance}</strong>
-                    <small>
-                      {token.valueGhs === null
-                        ? "Live price unavailable"
-                        : formatGhs(Number(token.valueGhs))}
-                    </small>
-                  </span>
-                </div>
-              ))}
+                  <div className="token-row" key={token.asset}>
+                    <span className={`token-logo ${token.asset.toLowerCase()}`}>
+                      {token.asset[0]}
+                    </span>
+                    <span>
+                      <strong>{token.asset}</strong>
+                      <small>
+                        {token.priceGhs
+                          ? `${token.name} · GH¢${Number(token.priceGhs).toLocaleString("en-GH", { maximumFractionDigits: 2 })}`
+                          : token.name}
+                      </small>
+                    </span>
+                    <span>
+                      <strong>{token.balance}</strong>
+                      <small>
+                        {token.valueGhs === null
+                          ? "Live price unavailable"
+                          : formatGhs(Number(token.valueGhs))}
+                      </small>
+                    </span>
+                  </div>
+                ))}
             </div>
           )}
           {!walletAddress && (
@@ -2552,7 +2592,9 @@ function SendReview({
   const walletAddress = connectedWallet?.account.address;
   const asset =
     draft.token === "SOL" || draft.token === "USDC" || draft.token === "PYTH"
-      ? (isAssetUiEnabled(draft.token) ? (draft.token as GiftAsset) : null)
+      ? isAssetUiEnabled(draft.token)
+        ? (draft.token as GiftAsset)
+        : null
       : null;
   const [liveQuote, setLiveQuote] = useState<LiveQuote | null>(null);
   const [quoteLoading, setQuoteLoading] = useState(false);
@@ -2755,7 +2797,9 @@ function SendReview({
           </span>
           <span className="total">
             <label>Locked in escrow</label>
-            <strong>{liveQuote ? `${liveQuote.amountToken} ${draft.token}` : "Pending quote"}</strong>
+            <strong>
+              {liveQuote ? `${liveQuote.amountToken} ${draft.token}` : "Pending quote"}
+            </strong>
           </span>
           <span>
             <label>Escrow expiry</label>
@@ -3082,7 +3126,8 @@ function GiftDetail({
 }) {
   const client = useClient<SolanaClient>();
   const connectedWallet = useConnectedWallet(client);
-  const { walletAddress, transfers, transfersError, transfersLoading, refresh } = useLiveWalletData();
+  const { walletAddress, transfers, transfersError, transfersLoading, refresh } =
+    useLiveWalletData();
   const [reclaiming, setReclaiming] = useState(false);
   const [reclaimError, setReclaimError] = useState("");
   const transfer = transfers?.find((item) => item.id === giftId);
@@ -3155,9 +3200,8 @@ function GiftDetail({
           address: address(account.address),
           role: account.role,
         })),
-        data: Uint8Array.from(
-          window.atob(prepared.instruction.data),
-          (character) => character.charCodeAt(0),
+        data: Uint8Array.from(window.atob(prepared.instruction.data), (character) =>
+          character.charCodeAt(0),
         ),
       };
       const sent = await client.sendTransaction([instruction]);
@@ -3460,7 +3504,11 @@ function SettingsPage({ go }: { go: (to: string) => void }) {
         <section className="panel settings-card">
           <h2>Treasury & off-ramp liquidity</h2>
           {liquidityLoading && <p className="inline-warning">Loading treasury & Paystack float…</p>}
-          {liquidityError && <p className="inline-warning" role="alert">{liquidityError}</p>}
+          {liquidityError && (
+            <p className="inline-warning" role="alert">
+              {liquidityError}
+            </p>
+          )}
           {liquidity && (
             <div className="detail-lines">
               <span>
@@ -3488,7 +3536,8 @@ function SettingsPage({ go }: { go: (to: string) => void }) {
               <span>
                 <label>Active escrow obligations</label>
                 <strong>
-                  {formatGhs(Number(liquidity.activeEscrowObligationsGhs))} ({liquidity.activeEscrowCount})
+                  {formatGhs(Number(liquidity.activeEscrowObligationsGhs))} (
+                  {liquidity.activeEscrowCount})
                 </strong>
               </span>
               <span>

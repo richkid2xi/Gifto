@@ -288,11 +288,7 @@ export function getLiveWalletTransfers(
   options: { forceRefresh?: boolean } = {},
 ) {
   const cached = transferCache.get(walletAddress);
-  if (
-    !options.forceRefresh &&
-    cached &&
-    Date.now() - cached.timestamp < CACHE_TTL_MS
-  ) {
+  if (!options.forceRefresh && cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
     return Promise.resolve(cached.value);
   }
 

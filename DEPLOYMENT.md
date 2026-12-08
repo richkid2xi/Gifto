@@ -62,20 +62,20 @@ Add these in **Vercel → Project → Settings → Environment Variables** for
 Production and Preview as appropriate. Secret values must remain server-side;
 never prefix them with `VITE_`.
 
-| Variable | Purpose |
-| --- | --- |
-| `DATABASE_URL` | PostgreSQL runtime connection string |
-| `SOLANA_RPC_URL` | Devnet RPC endpoint |
-| `SOLANA_NETWORK` | Set to `devnet` |
-| `SOLANA_ESCROW_PROGRAM_ID` | Deployed Devnet program address |
-| `SOLANA_ESCROW_AUTHORITY_PUBKEY` | Escrow authority public address |
-| `SOLANA_ESCROW_AUTHORITY_SECRET` | Escrow authority keypair secret; server only |
-| `SOLANA_TREASURY_PUBKEY` | Devnet treasury address |
-| `COINGECKO_API_KEY` | Live price API key |
-| `COINGECKO_API_KEY_HEADER` | Header matching the CoinGecko key type, usually `x-cg-pro-api-key` |
-| `PIN_HASH_SECRET` | Random server-only PIN hashing secret, minimum 32 characters |
-| `PAYSTACK_SECRET_KEY` | Paystack test or live secret key; server only |
-| `PAYSTACK_BASE_URL` | Optional; normally leave unset to use `https://api.paystack.co` |
+| Variable                         | Purpose                                                            |
+| -------------------------------- | ------------------------------------------------------------------ |
+| `DATABASE_URL`                   | PostgreSQL runtime connection string                               |
+| `SOLANA_RPC_URL`                 | Devnet RPC endpoint                                                |
+| `SOLANA_NETWORK`                 | Set to `devnet`                                                    |
+| `SOLANA_ESCROW_PROGRAM_ID`       | Deployed Devnet program address                                    |
+| `SOLANA_ESCROW_AUTHORITY_PUBKEY` | Escrow authority public address                                    |
+| `SOLANA_ESCROW_AUTHORITY_SECRET` | Escrow authority keypair secret; server only                       |
+| `SOLANA_TREASURY_PUBKEY`         | Devnet treasury address                                            |
+| `COINGECKO_API_KEY`              | Live price API key                                                 |
+| `COINGECKO_API_KEY_HEADER`       | Header matching the CoinGecko key type, usually `x-cg-pro-api-key` |
+| `PIN_HASH_SECRET`                | Random server-only PIN hashing secret, minimum 32 characters       |
+| `PAYSTACK_SECRET_KEY`            | Paystack test or live secret key; server only                      |
+| `PAYSTACK_BASE_URL`              | Optional; normally leave unset to use `https://api.paystack.co`    |
 
 `SOLANA_USDC_MINT`, `SOLANA_PYTH_MINT`, and CoinGecko overrides are optional
 when the documented defaults are correct. Leave unsupported token mints unset.

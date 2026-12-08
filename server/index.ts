@@ -110,11 +110,9 @@ function rateLimit(limit: number, windowMs: number) {
       return;
     }
     if (current.count >= limit) {
-      res
-        .status(429)
-        .json({
-          error: { code: "rate_limited", message: "Too many requests. Try again shortly." },
-        });
+      res.status(429).json({
+        error: { code: "rate_limited", message: "Too many requests. Try again shortly." },
+      });
       return;
     }
     current.count += 1;
@@ -254,8 +252,7 @@ async function fetchCoinGeckoRawPrices(): Promise<{
 }> {
   const apiKey = process.env.COINGECKO_API_KEY?.trim();
   const apiKeyHeader =
-    process.env.COINGECKO_API_KEY_HEADER?.trim().toLowerCase() ||
-    DEFAULT_COINGECKO_API_KEY_HEADER;
+    process.env.COINGECKO_API_KEY_HEADER?.trim().toLowerCase() || DEFAULT_COINGECKO_API_KEY_HEADER;
   const baseUrl = process.env.COINGECKO_API_BASE_URL?.trim() || DEFAULT_COINGECKO_API_BASE_URL;
   const missing = [!apiKey ? "COINGECKO_API_KEY" : ""].filter(Boolean);
   if (missing.length) throw new ConfigurationError(missing);
@@ -307,7 +304,10 @@ async function fetchCoinGeckoRawPrices(): Promise<{
     throw new HttpError(502, "price_unavailable", "The live token price response was invalid.");
   }
 
-  return { rawPrices: body as Record<string, Record<string, number>>, updatedAt: new Date().toISOString() };
+  return {
+    rawPrices: body as Record<string, Record<string, number>>,
+    updatedAt: new Date().toISOString(),
+  };
 }
 
 async function getCoinGeckoPrices(): Promise<CoinGeckoCacheEntry> {
@@ -324,11 +324,7 @@ async function getCoinGeckoPrices(): Promise<CoinGeckoCacheEntry> {
     for (const asset of ["SOL", "USDC", "PYTH"] as const) {
       const coinId = COINGECKO_COIN_IDS[asset];
       const price = rawPrices[coinId];
-      if (
-        typeof price !== "object" ||
-        price === null ||
-        typeof price.ghs !== "number"
-      ) {
+      if (typeof price !== "object" || price === null || typeof price.ghs !== "number") {
         throw new HttpError(
           502,
           "price_unavailable",
@@ -372,14 +368,17 @@ type MarketChartEntry = {
   insights: {
     source: string;
     updatedAt: string;
-    assets: Record<"SOL" | "USDC", {
-      priceGhs: number;
-      priceUsd: number;
-      change24hPct: number | null;
-      volume24hGhs: number | null;
-      sparklineGhs: number[];
-      routeHealth: "Liquid" | "Volatile";
-    }>;
+    assets: Record<
+      "SOL" | "USDC",
+      {
+        priceGhs: number;
+        priceUsd: number;
+        change24hPct: number | null;
+        volume24hGhs: number | null;
+        sparklineGhs: number[];
+        routeHealth: "Liquid" | "Volatile";
+      }
+    >;
   };
 };
 let marketChartCache: MarketChartEntry | null = null;
@@ -388,11 +387,12 @@ let marketChartInFlight: Promise<MarketChartEntry["insights"]> | null = null;
 async function fetchCoinGecko7dSparklineGhs(coinId: string): Promise<number[]> {
   const apiKey = process.env.COINGECKO_API_KEY?.trim();
   const apiKeyHeader =
-    process.env.COINGECKO_API_KEY_HEADER?.trim().toLowerCase() ||
-    DEFAULT_COINGECKO_API_KEY_HEADER;
+    process.env.COINGECKO_API_KEY_HEADER?.trim().toLowerCase() || DEFAULT_COINGECKO_API_KEY_HEADER;
   const baseUrl = process.env.COINGECKO_API_BASE_URL?.trim() || DEFAULT_COINGECKO_API_BASE_URL;
   if (!apiKey) throw new ConfigurationError(["COINGECKO_API_KEY"]);
-  const endpoint = new URL(`${baseUrl.replace(/\/+$/, "")}/coins/${encodeURIComponent(coinId)}/market_chart`);
+  const endpoint = new URL(
+    `${baseUrl.replace(/\/+$/, "")}/coins/${encodeURIComponent(coinId)}/market_chart`,
+  );
   endpoint.searchParams.set("vs_currency", "usd");
   endpoint.searchParams.set("days", "7");
 
@@ -401,7 +401,9 @@ async function fetchCoinGecko7dSparklineGhs(coinId: string): Promise<number[]> {
     signal: AbortSignal.timeout(8_000),
   });
   if (!response.ok) return [];
-  const body = (await response.json().catch(() => null)) as { prices?: Array<[number, number]> } | null;
+  const body = (await response.json().catch(() => null)) as {
+    prices?: Array<[number, number]>;
+  } | null;
   const rawPoints = Array.isArray(body?.prices) ? body!.prices : [];
   if (rawPoints.length === 0) return [];
   const step = Math.max(1, Math.floor(rawPoints.length / 24));
@@ -436,9 +438,8 @@ async function getCoinGeckoMarketInsights(): Promise<MarketChartEntry["insights"
       const priceGhs = Number(marketData.prices[asset].toString());
       const priceUsd = typeof raw.usd === "number" ? raw.usd : 0;
       const ghsPerUsd = priceUsd > 0 ? priceGhs / priceUsd : 0;
-      const sparklineGhs = ghsPerUsd > 0
-        ? rawSparklineUsd.map((point) => Number((point * ghsPerUsd).toFixed(4)))
-        : [];
+      const sparklineGhs =
+        ghsPerUsd > 0 ? rawSparklineUsd.map((point) => Number((point * ghsPerUsd).toFixed(4))) : [];
       const change24hPct = typeof raw.ghs_24h_change === "number" ? raw.ghs_24h_change : null;
       const volume24hGhs = typeof raw.ghs_24h_vol === "number" ? raw.ghs_24h_vol : null;
       const routeHealth: "Liquid" | "Volatile" =
@@ -492,10 +493,16 @@ app.get("/api/rates", async (_req, res, next) => {
     const entries = await Promise.all(
       (["SOL", "USDC", "PYTH"] as const).map(async (asset) => {
         const priceGhs = marketData.prices[asset].toString();
-        return [asset, { ghs: priceGhs, usd: marketData.rawPrices[COINGECKO_COIN_IDS[asset]]?.usd || "0" }] as const;
+        return [
+          asset,
+          { ghs: priceGhs, usd: marketData.rawPrices[COINGECKO_COIN_IDS[asset]]?.usd || "0" },
+        ] as const;
       }),
     );
-    const rates = Object.fromEntries(entries) as Record<TransferAsset, { ghs: string; usd: string }>;
+    const rates = Object.fromEntries(entries) as Record<
+      TransferAsset,
+      { ghs: string; usd: string }
+    >;
     res.json({
       source: "CoinGecko",
       currency: "GHS",
@@ -514,32 +521,36 @@ app.get("/api/liquidity/status", async (_req, res, next) => {
     getSolanaRpcUrl();
     const treasuryWallet = getTreasuryAddress();
 
-    const [pricesResult, paystackResult, solResult, obligationsAgg, settledAgg] = await Promise.all([
-      getCoinGeckoPricesGhs().then(
-        (prices) => ({ ok: true as const, prices }),
-        (error: unknown) => ({ ok: false as const, error }),
-      ),
-      getPaystackBalances().then(
-        (balances) => ({ ok: true as const, balances }),
-        (error: unknown) => ({ ok: false as const, error }),
-      ),
-      solanaRpcCall<{ value: number }>("getBalance", [
-        treasuryWallet,
-        { commitment: "confirmed" },
-      ]).catch(() => ({ value: 0 })),
-      prisma.transfer.aggregate({
-        where: { status: { in: ["LOCKED", "CLAIMING", "ESCROW_SETTLED", "PAYOUT_INITIATED"] } },
-        _sum: { amountGhs: true },
-        _count: { _all: true },
-      }),
-      prisma.transfer.aggregate({
-        where: {
-          status: { in: ["ESCROW_SETTLED", "PAYOUT_INITIATED", "PAYOUT_FAILED", "COMPLETED", "PAID_OUT"] },
-        },
-        _sum: { amountGhs: true },
-        _count: { _all: true },
-      }),
-    ]);
+    const [pricesResult, paystackResult, solResult, obligationsAgg, settledAgg] = await Promise.all(
+      [
+        getCoinGeckoPricesGhs().then(
+          (prices) => ({ ok: true as const, prices }),
+          (error: unknown) => ({ ok: false as const, error }),
+        ),
+        getPaystackBalances().then(
+          (balances) => ({ ok: true as const, balances }),
+          (error: unknown) => ({ ok: false as const, error }),
+        ),
+        solanaRpcCall<{ value: number }>("getBalance", [
+          treasuryWallet,
+          { commitment: "confirmed" },
+        ]).catch(() => ({ value: 0 })),
+        prisma.transfer.aggregate({
+          where: { status: { in: ["LOCKED", "CLAIMING", "ESCROW_SETTLED", "PAYOUT_INITIATED"] } },
+          _sum: { amountGhs: true },
+          _count: { _all: true },
+        }),
+        prisma.transfer.aggregate({
+          where: {
+            status: {
+              in: ["ESCROW_SETTLED", "PAYOUT_INITIATED", "PAYOUT_FAILED", "COMPLETED", "PAID_OUT"],
+            },
+          },
+          _sum: { amountGhs: true },
+          _count: { _all: true },
+        }),
+      ],
+    );
 
     let treasuryUsdcAtomic = 0n;
     let treasuryUsdcDecimals = 6;
@@ -555,7 +566,11 @@ app.get("/api/liquidity/status", async (_req, res, next) => {
         ]);
         treasuryUsdcAtomic = tokenAccounts.value.reduce((total, entry) => {
           const info = entry.account.data.parsed?.info;
-          if (info?.mint === usdcMint && typeof info.tokenAmount?.amount === "string" && /^\d+$/.test(info.tokenAmount.amount)) {
+          if (
+            info?.mint === usdcMint &&
+            typeof info.tokenAmount?.amount === "string" &&
+            /^\d+$/.test(info.tokenAmount.amount)
+          ) {
             return total + BigInt(info.tokenAmount.amount);
           }
           return total;
@@ -577,9 +592,7 @@ app.get("/api/liquidity/status", async (_req, res, next) => {
     const ghsBalanceEntry = paystackResult.ok
       ? paystackResult.balances.find((entry) => entry.currency === "GHS")
       : null;
-    const paystackBalanceGhs = ghsBalanceEntry
-      ? (ghsBalanceEntry.balance / 100).toFixed(2)
-      : null;
+    const paystackBalanceGhs = ghsBalanceEntry ? (ghsBalanceEntry.balance / 100).toFixed(2) : null;
     const paystackError = paystackResult.ok
       ? null
       : paystackResult.error instanceof Error
@@ -589,14 +602,16 @@ app.get("/api/liquidity/status", async (_req, res, next) => {
     const activeObligationsGhs = Number(obligationsAgg._sum.amountGhs || 0);
     const settledInflowGhs = Number(settledAgg._sum.amountGhs || 0);
     const paystackFloatNum = paystackBalanceGhs !== null ? Number(paystackBalanceGhs) : null;
-    const rebalanceNeededGhs = paystackFloatNum !== null
-      ? Math.max(0, activeObligationsGhs - paystackFloatNum).toFixed(2)
-      : null;
-    const coverageStatus = paystackFloatNum === null
-      ? "unconfigured"
-      : paystackFloatNum >= activeObligationsGhs
-        ? "healthy"
-        : "rebalance_needed";
+    const rebalanceNeededGhs =
+      paystackFloatNum !== null
+        ? Math.max(0, activeObligationsGhs - paystackFloatNum).toFixed(2)
+        : null;
+    const coverageStatus =
+      paystackFloatNum === null
+        ? "unconfigured"
+        : paystackFloatNum >= activeObligationsGhs
+          ? "healthy"
+          : "rebalance_needed";
 
     res.json({
       treasuryWallet,
@@ -1328,7 +1343,10 @@ app.post("/api/transfers/:transferId/confirm", async (req, res, next) => {
     if (updated.count !== 1) {
       // Re-fetch to check current state and return appropriate response.
       const current = await prisma.transfer.findUnique({ where: { id: transfer.id } });
-      if (current?.status === "LOCKED" && current.transactionSignature === input.data.transactionSignature) {
+      if (
+        current?.status === "LOCKED" &&
+        current.transactionSignature === input.data.transactionSignature
+      ) {
         res.json({
           transferId: current.id,
           status: "LOCKED",
@@ -1338,7 +1356,10 @@ app.post("/api/transfers/:transferId/confirm", async (req, res, next) => {
         });
         return;
       }
-      if (current?.status === "LOCKED" && current.transactionSignature !== input.data.transactionSignature) {
+      if (
+        current?.status === "LOCKED" &&
+        current.transactionSignature !== input.data.transactionSignature
+      ) {
         throw new HttpError(
           409,
           "transfer_conflicting_signature",
@@ -1387,7 +1408,11 @@ app.post("/api/transfers/:transferId/reclaim/prepare", async (req, res, next) =>
     const transfer = await prisma.transfer.findUnique({ where: { id: req.params.transferId } });
     if (!transfer) throw new HttpError(404, "transfer_not_found", "Gift transfer not found.");
     if (transfer.senderWallet !== senderWallet) {
-      throw new HttpError(403, "unauthorized", "Only the original sender wallet can reclaim this gift.");
+      throw new HttpError(
+        403,
+        "unauthorized",
+        "Only the original sender wallet can reclaim this gift.",
+      );
     }
     if (transfer.status === "REFUNDED") {
       throw new HttpError(409, "already_refunded", "This gift has already been reclaimed.");
@@ -1396,7 +1421,11 @@ app.post("/api/transfers/:transferId/reclaim/prepare", async (req, res, next) =>
       throw new HttpError(409, "cannot_reclaim", "Only unclaimed locked gifts can be reclaimed.");
     }
     if (transfer.expiresAt.getTime() > Date.now()) {
-      throw new HttpError(409, "not_expired", "This gift cannot be reclaimed until its expiry time has passed.");
+      throw new HttpError(
+        409,
+        "not_expired",
+        "This gift cannot be reclaimed until its expiry time has passed.",
+      );
     }
 
     const giftIdBytes = Buffer.from(transfer.chainGiftId, "hex");
@@ -1438,22 +1467,40 @@ app.post("/api/transfers/:transferId/reclaim/confirm", async (req, res, next) =>
       return;
     }
     if (transfer.status !== "LOCKED" || !transfer.escrowAddress) {
-      throw new HttpError(409, "cannot_reclaim", "This transfer is not eligible for reclaim confirmation.");
+      throw new HttpError(
+        409,
+        "cannot_reclaim",
+        "This transfer is not eligible for reclaim confirmation.",
+      );
     }
 
     let signatureStatus: { err: unknown; confirmationStatus: string | null } | null = null;
     for (let attempt = 0; attempt < 6; attempt++) {
       const signatureResult = await solanaRpcCall<{
         value: Array<null | { err: unknown; confirmationStatus: string | null }>;
-      }>("getSignatureStatuses", [[input.data.transactionSignature], { searchTransactionHistory: true }]);
+      }>("getSignatureStatuses", [
+        [input.data.transactionSignature],
+        { searchTransactionHistory: true },
+      ]);
       signatureStatus = signatureResult.value?.[0] ?? null;
-      if (signatureStatus?.err || ["confirmed", "finalized"].includes(signatureStatus?.confirmationStatus || "")) {
+      if (
+        signatureStatus?.err ||
+        ["confirmed", "finalized"].includes(signatureStatus?.confirmationStatus || "")
+      ) {
         break;
       }
       if (attempt < 5) await new Promise((resolve) => setTimeout(resolve, 700));
     }
-    if (!signatureStatus || signatureStatus.err || !["confirmed", "finalized"].includes(signatureStatus.confirmationStatus || "")) {
-      throw new HttpError(409, "transaction_unconfirmed", "The reclaim transaction is not confirmed on Devnet yet.");
+    if (
+      !signatureStatus ||
+      signatureStatus.err ||
+      !["confirmed", "finalized"].includes(signatureStatus.confirmationStatus || "")
+    ) {
+      throw new HttpError(
+        409,
+        "transaction_unconfirmed",
+        "The reclaim transaction is not confirmed on Devnet yet.",
+      );
     }
 
     const rpcUrl = getSolanaRpcUrl();
@@ -1471,7 +1518,11 @@ app.post("/api/transfers/:transferId/reclaim/confirm", async (req, res, next) =>
       }),
     });
     if (!txResponse.ok) {
-      throw new HttpError(502, "transaction_lookup_failed", "Could not verify the reclaim transaction on Solana.");
+      throw new HttpError(
+        502,
+        "transaction_lookup_failed",
+        "Could not verify the reclaim transaction on Solana.",
+      );
     }
     const txPayload = (await txResponse.json()) as {
       error?: { message?: string } | null;
@@ -1481,7 +1532,11 @@ app.post("/api/transfers/:transferId/reclaim/confirm", async (req, res, next) =>
       } | null;
     };
     if (txPayload.error) {
-      throw new HttpError(502, "transaction_lookup_failed", txPayload.error.message || "Could not verify the reclaim transaction on Solana.");
+      throw new HttpError(
+        502,
+        "transaction_lookup_failed",
+        txPayload.error.message || "Could not verify the reclaim transaction on Solana.",
+      );
     }
     const transaction = txPayload.result;
     if (!transaction || transaction.meta?.err) {
@@ -1490,14 +1545,22 @@ app.post("/api/transfers/:transferId/reclaim/confirm", async (req, res, next) =>
     const keys = transaction.transaction?.message?.accountKeys || [];
     const keyAddresses = keys.map((key) => (typeof key === "string" ? key : key.pubkey || ""));
     const programId = getProgramId();
-    if (!keyAddresses.includes(programId) || !keyAddresses.includes(transfer.senderWallet) || !keyAddresses.includes(transfer.escrowAddress)) {
-      throw new HttpError(409, "transaction_mismatch", "The transaction does not match this gift escrow.");
+    if (
+      !keyAddresses.includes(programId) ||
+      !keyAddresses.includes(transfer.senderWallet) ||
+      !keyAddresses.includes(transfer.escrowAddress)
+    ) {
+      throw new HttpError(
+        409,
+        "transaction_mismatch",
+        "The transaction does not match this gift escrow.",
+      );
     }
 
-    const escrowAccount = await solanaRpcCall<{ value: null | { owner: string } }>("getAccountInfo", [
-      transfer.escrowAddress,
-      { commitment: "confirmed", encoding: "base64" },
-    ]);
+    const escrowAccount = await solanaRpcCall<{ value: null | { owner: string } }>(
+      "getAccountInfo",
+      [transfer.escrowAddress, { commitment: "confirmed", encoding: "base64" }],
+    );
     if (escrowAccount.value !== null) {
       throw new HttpError(409, "escrow_still_open", "The escrow account is still open on Devnet.");
     }
@@ -2425,14 +2488,12 @@ function validateRpcBody(
 
 app.post("/api/solana-rpc", (req, res, next) => {
   if (!validateRpcBody(req.body)) {
-    res
-      .status(400)
-      .json({
-        error: {
-          code: "rpc_method_not_allowed",
-          message: "This Solana RPC request is not available.",
-        },
-      });
+    res.status(400).json({
+      error: {
+        code: "rpc_method_not_allowed",
+        message: "This Solana RPC request is not available.",
+      },
+    });
     return;
   }
   next();
@@ -2488,11 +2549,9 @@ const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, _next) => 
   }
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     if (error.code === "P2002") {
-      res
-        .status(409)
-        .json({
-          error: { code: "conflict", message: "This request conflicts with an existing transfer." },
-        });
+      res.status(409).json({
+        error: { code: "conflict", message: "This request conflicts with an existing transfer." },
+      });
       return;
     }
     if (error.code === "P2025") {
