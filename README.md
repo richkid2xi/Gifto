@@ -21,6 +21,35 @@ private link to a recipient who can claim the gift and request a Ghana cedi
 
 ---
 
+## Screenshots
+
+<table>
+  <tr>
+    <td><b>iPhone 14 Pro Max</b></td>
+    <td><b>Samsung Galaxy S24 Ultra</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/iPhone-14-PRO-MAX.png" alt="Gifto dashboard on iPhone 14 Pro Max" width="260"/></td>
+    <td><img src="docs/screenshots/Galaxy-S24-ULTRA.png" alt="Gifto dashboard on Galaxy S24 Ultra" width="260"/></td>
+  </tr>
+  <tr>
+    <td><b>MacBook Air</b></td>
+    <td><b>Dell Laptop</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/Macbook-Air.png" alt="Gifto dashboard on MacBook Air" width="260"/></td>
+    <td><img src="docs/screenshots/Dell.png" alt="Gifto dashboard on Dell laptop" width="260"/></td>
+  </tr>
+</table>
+
+### Live project
+
+- **Live site**: `https://sendgifto.vercel.app` *(insert live project link here)*
+- **YouTube explainer**: *(insert YouTube video link here)*
+- **X (Twitter) updates**: *(insert X account link here)*
+
+---
+
 ## How CoinGecko API is used
 
 CoinGecko API data drives every pricing, valuation, and route-health decision across Gifto (with CoinGecko attribution displayed wherever data appears):
@@ -356,6 +385,11 @@ migration deployment against an unknown or production database.
   local/sample UI behavior; they do not represent persisted production services.
 - Database migrations must be applied to the intended database before API‑backed
   records can be used.
+- **Payouts are not live yet.** Paystack payouts (Ghana MoMo transfers) are
+  awaiting Paystack verification; Paystack does not allow money transfers from
+  starter businesses, so payouts cannot go live until the account is verified
+  and upgraded. Once verified, live payouts will be enabled and this limitation
+  removed. All other app functionality works end-to-end.
 
 ---
 
