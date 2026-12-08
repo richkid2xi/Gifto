@@ -1,4 +1,16 @@
 {
+  "files": [
+    "/llms.txt",
+    "/ai-catalog.json",
+    "/.well-known/ai-catalog.json",
+    "/.well-known/ard.json",
+    "/robots.txt",
+    "/sitemap.xml",
+    "/og-image.png",
+    "/favicon.svg",
+    "/favicon.png",
+    "/coingecko.svg"
+  ],
   "rewrites": [
     {
       "source": "/api/(.*)",

@@ -1,0 +1,25 @@
+{
+  "name": "Gifto",
+  "description": "Send crypto by link. Recipients claim Ghana cedis straight to MoMo — no wallet needed. Built on Solana, live pricing by CoinGecko.",
+  "url": "https://sendgifto.vercel.app",
+  "version": "1.0.0",
+  "categories": ["finance", "crypto", "payments", "remittance"],
+  "capabilities": [
+    "crypto-to-momo-gifting",
+    "solana-devnet-escrow",
+    "coingecko-market-quotes",
+    "payout-via-paystack"
+  ],
+  "endpoints": {
+    "landing": "/",
+    "health": "/api/health",
+    "dashboard": "/app",
+    "connect-wallet": "/connect",
+    "claim-recipient": "/claim/:giftId/*"
+  },
+  "verification": {
+    "google-site-verification": "CjrTi8yZVYAp1URq9r94HX-8er7LIIlYrDay-KfJ9Go",
+    "ard-manifest": "/.well-known/ard.json",
+    "llms-context": "/llms.txt"
+  }
+}

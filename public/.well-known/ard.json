@@ -1,0 +1,30 @@
+{
+  "name": "Gifto ARD Manifest",
+  "description": "Agentic Resource Discovery manifest for Gifto crypto-to-MoMo gifting app",
+  "url": "https://sendgifto.vercel.app",
+  "version": "1.0.0",
+  "resources": [
+    {
+      "name": "landing-page",
+      "type": "webpage",
+      "url": "https://sendgifto.vercel.app",
+      "description": "Public landing page with gift-sending CTA and live CoinGecko rates"
+    },
+    {
+      "name": "health-api",
+      "type": "api",
+      "url": "https://sendgifto.vercel.app/api/health",
+      "description": "API health check endpoint"
+    },
+    {
+      "name": "dashboard",
+      "type": "webpage",
+      "url": "https://sendgifto.vercel.app/app",
+      "description": "Wallet dashboard and first-use sender-name setup"
+    }
+  ],
+  "capabilities": ["crypto-to-momo-gifting", "solana-devnet-escrow", "coingecko-market-quotes"],
+  "verification": {
+    "google-site-verification": "CjrTi8yZVYAp1URq9r94HX-8er7LIIlYrDay-KfJ9Go"
+  }
+}

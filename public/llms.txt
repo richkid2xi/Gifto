@@ -1,0 +1,18 @@
+# Gifto
+
+> Gifto is a Solana Devnet gift-transfer app that lets anyone send crypto via a private link to a recipient who can claim the gift and request a Ghana cedi (MoMo) payout — no crypto wallet needed by the recipient.
+
+## Documentation
+
+- [Landing page](https://sendgifto.vercel.app/): Public landing page with gift-sending CTA and live CoinGecko rates.
+- [CoinGecko API documentation](https://www.coingecko.com/en/api): Price data source for GHS valuations and quotes.
+- [Solana documentation](https://docs.solana.com/): Solana blockchain documentation for Devnet escrow and wallet flows.
+- [GitHub repository](https://github.com/richkid2xi/Gifto): Source repository for Gifto.
+- [Deployment guide](https://sendgifto.vercel.app/index.html): Vercel deployment and production configuration notes.
+
+## Routes
+
+- [Root](https://sendgifto.vercel.app/): Landing page.
+- [/app](https://sendgifto.vercel.app/app): Wallet dashboard and sender flows.
+- [/connect](https://sendgifto.vercel.app/connect): Connect a Solana wallet.
+- [/api/health](https://sendgifto.vercel.app/api/health): API health check.
