@@ -5,4 +5,4 @@ Disallow: /api/
 Disallow: /app
 Disallow: /claim/
 
-Sitemap: https://gifto-richardelikem31-4417s-projects.vercel.app/sitemap.xml
+Sitemap: https://sendgifto.vercel.app/sitemap.xml

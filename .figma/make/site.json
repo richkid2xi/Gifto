@@ -9,6 +9,6 @@
     "ignoreReducedMotion": false
   },
   "openGraph": {
-    "image": "/og-image.png"
+    "image": "https://sendgifto.vercel.app/og-image.png"
   }
 }
