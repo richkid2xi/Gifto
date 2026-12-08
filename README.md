@@ -44,9 +44,9 @@ private link to a recipient who can claim the gift and request a Ghana cedi
 
 ### Live project
 
-- **Live site**: `https://sendgifto.vercel.app` *(insert live project link here)*
-- **YouTube explainer**: *(insert YouTube video link here)*
-- **X (Twitter) updates**: *(insert X account link here)*
+- **Live site**: *https://sendgifto.vercel.app*
+- **YouTube explainer**: *https://www.youtube.com/watch?v=3S47uoM9YhU*
+- **X (Twitter) updates**: *https://x.com/elitechcreative*
 
 ---
 
