@@ -125,13 +125,13 @@ Sender                            Recipient
 
 ### How CoinGecko API is Used
 
-| Feature | Endpoint | Data | Caching |
-|---------|----------|------|---------|
-| **Live quotes** | `GET /api/rates` | `simple/price` → `{sol, usdc, pyth: ghs, usd}` | 15‑second in‑memory TTL (`coinGeckoCache`) |
-| **Per‑gift quote** | `POST /api/quotes` | Custom amount + asset → returns `LiveQuote` (amountGhs, tokenPriceGhs, amountToken, expiresAt) | per‑request; no cross‑gift cache |
-| **Wallet balances** | `GET /api/wallets/:wallet/balances` | Per‑asset pricing with CoinGecko rates; `valueGhs` = balance × price | 15‑second TTL per wallet; falls back to `null` if price unavailable |
-| **Claim quote** | `GET /api/claims/:token/quote` | Re‑fetches current GHS quote at claim time; includes delivery fee & net amount | per‑request |
-| **Live converter widget** | `GET /api/rates` | Multi‑currency conversion (SOL/USDC → GHS/USD) in floating popover | 15‑second shared TTL |
+| Feature                   | Endpoint                            | Data                                                                                           | Caching                                                             |
+| ------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| **Live quotes**           | `GET /api/rates`                    | `simple/price` → `{sol, usdc, pyth: ghs, usd}`                                                 | 15‑second in‑memory TTL (`coinGeckoCache`)                          |
+| **Per‑gift quote**        | `POST /api/quotes`                  | Custom amount + asset → returns `LiveQuote` (amountGhs, tokenPriceGhs, amountToken, expiresAt) | per‑request; no cross‑gift cache                                    |
+| **Wallet balances**       | `GET /api/wallets/:wallet/balances` | Per‑asset pricing with CoinGecko rates; `valueGhs` = balance × price                           | 15‑second TTL per wallet; falls back to `null` if price unavailable |
+| **Claim quote**           | `GET /api/claims/:token/quote`      | Re‑fetches current GHS quote at claim time; includes delivery fee & net amount                 | per‑request                                                         |
+| **Live converter widget** | `GET /api/rates`                    | Multi‑currency conversion (SOL/USDC → GHS/USD) in floating popover                             | 15‑second shared TTL                                                |
 
 **Attribution**: Every screen that displays CoinGecko‑derived prices includes a
 compact link: `Price data by CoinGecko` →
@@ -148,23 +148,23 @@ the last‑known prices with a banner rather than breaking the entire quote flow
 
 ### How Solana is Used
 
-| Component | Description |
-|-----------|-------------|
-| **Wallet connection** | `@solana/react` `useWallet` + `@solana/kit` `useClient` — connects via browser provider (Phantom, Slope, etc.) on Devnet. |
-| **Escrow program** | Anchor program (`anchor/`) with `declare_id!` matching
-  `SOLANA_ESCROW_PROGRAM_ID`. Handles lock, release, and settlement instructions. |
-| **On-chain flow** | 1. Sender funds & initializes escrow → 2. Wallet signs lock
-  instruction (SPL‑Token or Token‑2022 transfer) → 3. Transaction confirmed
-  on Devnet → 4. API verifies signature via `getSignatureStatuses` +
-  `getTransaction` → 5. Escrow account state validated (`validateLockedEscrow`). |
-| **Asset configuration** | `SOLANA_DEVNET_USDC_MINT` (standard SPL USDC) + optional
-  `SOLANA_PYTH_MINT` (custom Devnet mint; currently configured as a test mint). |
-| **RPC** | All RPC calls go through `https://api.devnet.solana.com` (configured in
-  `SOLANA_RPC_URL`). The API server proxies `/api/solana-rpc` to this URL. |
-| **Environment requirements** | `SOLANA_RPC_URL`, `SOLANA_NETWORK=devnet`,
-  `SOLANA_ESCROW_PROGRAM_ID`, `SOLANA_ESCROW_AUTHORITY_PUBKEY`,
-  `SOLANA_ESCROW_AUTHORITY_SECRET`, `SOLANA_TREASURY_PUBKEY`. The Anchor
-  program must be deployed and initialized before any transfers can be created. |
+| Component                                                                       | Description                                                                                                               |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| **Wallet connection**                                                           | `@solana/react` `useWallet` + `@solana/kit` `useClient` — connects via browser provider (Phantom, Slope, etc.) on Devnet. |
+| **Escrow program**                                                              | Anchor program (`anchor/`) with `declare_id!` matching                                                                    |
+| `SOLANA_ESCROW_PROGRAM_ID`. Handles lock, release, and settlement instructions. |
+| **On-chain flow**                                                               | 1. Sender funds & initializes escrow → 2. Wallet signs lock                                                               |
+| instruction (SPL‑Token or Token‑2022 transfer) → 3. Transaction confirmed       |
+| on Devnet → 4. API verifies signature via `getSignatureStatuses` +              |
+| `getTransaction` → 5. Escrow account state validated (`validateLockedEscrow`).  |
+| **Asset configuration**                                                         | `SOLANA_DEVNET_USDC_MINT` (standard SPL USDC) + optional                                                                  |
+| `SOLANA_PYTH_MINT` (custom Devnet mint; currently configured as a test mint).   |
+| **RPC**                                                                         | All RPC calls go through `https://api.devnet.solana.com` (configured in                                                   |
+| `SOLANA_RPC_URL`). The API server proxies `/api/solana-rpc` to this URL.        |
+| **Environment requirements**                                                    | `SOLANA_RPC_URL`, `SOLANA_NETWORK=devnet`,                                                                                |
+| `SOLANA_ESCROW_PROGRAM_ID`, `SOLANA_ESCROW_AUTHORITY_PUBKEY`,                   |
+| `SOLANA_ESCROW_AUTHORITY_SECRET`, `SOLANA_TREASURY_PUBKEY`. The Anchor          |
+| program must be deployed and initialized before any transfers can be created.   |
 
 **Known constraints**: The current integration targets Solana Devnet only. Mainnet
 deployment requires recompiling the Anchor program with the correct program ID,
@@ -187,34 +187,34 @@ SOL for fee periods.
 
 ## Configure Environment
 
-` .env ` is local‑only and ignored by Git. Create your local `.env` from the
+`.env` is local‑only and ignored by Git. Create your local `.env` from the
 shareable `.env.example` template. Fill values only in `.env` or your deployment
 secret manager. **Never commit `.env`, private keys, provider keys, or populated
 environment files.**
 
-| Variable | Required for | How to obtain / purpose |
-|----------|-------------|------------------------|
-| `DATABASE_URL` | API persistence | PostgreSQL connection string (e.g. Neon: `postgresql://user:pw@ep-xxx.neon.io:5432/db`). Create the database first, then run `npm run db:generate && npm run db:deploy`. |
-| `SOLANA_RPC_URL` | Wallet balances, quotes, escrow, claims | Solana **Devnet** RPC endpoint (e.g. `https://api.devnet.solana.com`). Use the same cluster for the deployed program and wallets. |
-| `SOLANA_NETWORK` | Solana configuration | Set to `devnet`. |
-| `SOLANA_ESCROW_PROGRAM_ID` | Escrow creation & settlement | Public key of the deployed Anchor program. Must match `anchor/target/`, `lib.rs` `declare_id!`, and API config. |
-| `SOLANA_ESCROW_AUTHORITY_PUBKEY` | Escrow settlement | Public key of the server authority; must match the on‑chain program configuration. |
-| `SOLANA_ESCROW_AUTHORITY_SECRET` | Escrow settlement | **Server‑only** keypair secret. Manage via secret manager; never in frontend vars or source control. |
-| `SOLANA_TREASURY_PUBKEY` | Escrow settlement | On‑chain treasury address; must match the deployed program. |
-| `SOLANA_USDC_MINT` | Optional legacy/custom override | Standard Devnet USDC mint: `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU`. Retained but not required if using the default. |
-| `SOLANA_PYTH_MINT` | Custom Devnet PYTH only | Configure a verified custom Devnet mint (the official PYTH mint is Mainnet‑only). Leaving blank disables PYTH sends. |
-| `COINGECKO_API_BASE_URL` | Live quotes | Default `https://pro-api.coingecko.com/api/v3`. Override only if using a custom CoinGecko plan. |
-| `COINGECKO_API_KEY` | Live quotes | Create a key in the [CoinGecko Developer Dashboard](https://www.coingecko.com/en/api). Required for Pro API access. |
-| `COINGECKO_API_KEY_HEADER` | Optional auth‑header override | Default `x-cg-pro-api-key`. Must match the header used when generating the CoinGecko key. |
-| `COINGECKO_SOL_ID`, `COINGECKO_USDC_ID`, `COINGECKO_PYTH_ID` | Retained legacy/scaffolding | Application constants in `server/config.ts`; values `solana`, `usd-coin`, `pyth-network`. |
-| `PAYSTACK_SECRET_KEY` | Ghana MoMo payout | Create test keys at <https://dashboard.paystack.com/>. Keep on the API server only. |
-| `PAYSTACK_BASE_URL` | Paystack API | Optional override; default `https://api.paystack.co`. |
-| `PIN_HASH_SECRET` | PIN‑protected gifts | Random secret ≥32 chars (e.g. `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`). Server‑only. |
-| `API_PORT` | Local API server | Optional; API defaults to port `3001`. |
-| `PORT` | Vite development server | Optional; Vite defaults to port `8443`. |
-| `FIGMA_PUBLIC_URL` | Figma Make hosting | Optional public base path when deploying through Figma Make. |
-| `FIGMA_DEV_SERVER_HOST` | Figma Make hosting | Optional dev/preview host override. |
-| `VITE_DEMO` | Explicit demo mode | Set to `true` only for explicit development demo simulation; leave blank for live/unconfigured behavior. |
+| Variable                                                     | Required for                            | How to obtain / purpose                                                                                                                                                  |
+| ------------------------------------------------------------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`                                               | API persistence                         | PostgreSQL connection string (e.g. Neon: `postgresql://user:pw@ep-xxx.neon.io:5432/db`). Create the database first, then run `npm run db:generate && npm run db:deploy`. |
+| `SOLANA_RPC_URL`                                             | Wallet balances, quotes, escrow, claims | Solana **Devnet** RPC endpoint (e.g. `https://api.devnet.solana.com`). Use the same cluster for the deployed program and wallets.                                        |
+| `SOLANA_NETWORK`                                             | Solana configuration                    | Set to `devnet`.                                                                                                                                                         |
+| `SOLANA_ESCROW_PROGRAM_ID`                                   | Escrow creation & settlement            | Public key of the deployed Anchor program. Must match `anchor/target/`, `lib.rs` `declare_id!`, and API config.                                                          |
+| `SOLANA_ESCROW_AUTHORITY_PUBKEY`                             | Escrow settlement                       | Public key of the server authority; must match the on‑chain program configuration.                                                                                       |
+| `SOLANA_ESCROW_AUTHORITY_SECRET`                             | Escrow settlement                       | **Server‑only** keypair secret. Manage via secret manager; never in frontend vars or source control.                                                                     |
+| `SOLANA_TREASURY_PUBKEY`                                     | Escrow settlement                       | On‑chain treasury address; must match the deployed program.                                                                                                              |
+| `SOLANA_USDC_MINT`                                           | Optional legacy/custom override         | Standard Devnet USDC mint: `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU`. Retained but not required if using the default.                                               |
+| `SOLANA_PYTH_MINT`                                           | Custom Devnet PYTH only                 | Configure a verified custom Devnet mint (the official PYTH mint is Mainnet‑only). Leaving blank disables PYTH sends.                                                     |
+| `COINGECKO_API_BASE_URL`                                     | Live quotes                             | Default `https://pro-api.coingecko.com/api/v3`. Override only if using a custom CoinGecko plan.                                                                          |
+| `COINGECKO_API_KEY`                                          | Live quotes                             | Create a key in the [CoinGecko Developer Dashboard](https://www.coingecko.com/en/api). Required for Pro API access.                                                      |
+| `COINGECKO_API_KEY_HEADER`                                   | Optional auth‑header override           | Default `x-cg-pro-api-key`. Must match the header used when generating the CoinGecko key.                                                                                |
+| `COINGECKO_SOL_ID`, `COINGECKO_USDC_ID`, `COINGECKO_PYTH_ID` | Retained legacy/scaffolding             | Application constants in `server/config.ts`; values `solana`, `usd-coin`, `pyth-network`.                                                                                |
+| `PAYSTACK_SECRET_KEY`                                        | Ghana MoMo payout                       | Create test keys at <https://dashboard.paystack.com/>. Keep on the API server only.                                                                                      |
+| `PAYSTACK_BASE_URL`                                          | Paystack API                            | Optional override; default `https://api.paystack.co`.                                                                                                                    |
+| `PIN_HASH_SECRET`                                            | PIN‑protected gifts                     | Random secret ≥32 chars (e.g. `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`). Server‑only.                                       |
+| `API_PORT`                                                   | Local API server                        | Optional; API defaults to port `3001`.                                                                                                                                   |
+| `PORT`                                                       | Vite development server                 | Optional; Vite defaults to port `8443`.                                                                                                                                  |
+| `FIGMA_PUBLIC_URL`                                           | Figma Make hosting                      | Optional public base path when deploying through Figma Make.                                                                                                             |
+| `FIGMA_DEV_SERVER_HOST`                                      | Figma Make hosting                      | Optional dev/preview host override.                                                                                                                                      |
+| `VITE_DEMO`                                                  | Explicit demo mode                      | Set to `true` only for explicit development demo simulation; leave blank for live/unconfigured behavior.                                                                 |
 
 > **Never put `SOLANA_ESCROW_AUTHORITY_SECRET` in a `VITE_` variable.** The sender signs the lock transaction with their connected wallet; the server authority is used only for the configured settlement operation.
 
@@ -325,20 +325,20 @@ API configuration match.
 
 ## Main routes
 
-| Route | Purpose |
-|-------|---------|
-| `/` | Public landing page with gift‑sending CTA |
-| `/connect` | Connect a Solana wallet |
-| `/app` | Wallet dashboard and first‑use sender‑name setup |
-| `/app/send` | Gift and recipient details (token picker, amount) |
-| `/app/send/rules` | PIN and expiry settings |
-| `/app/send/review` | Live quote and sender‑signed escrow review |
-| `/app/send/done/:giftId` | Claim link and PIN sharing page |
-| `/app/gifts` | Transfer history (confirmed transfers only) |
-| `/app/gifts/:giftId` | Transfer status and details |
-| `/app/activity` | Transfer activity and private recipient feedback |
-| `/app/settings` | Wallet and preferences |
-| `/claim/:giftId/*` | Recipient claim and payout journey (receive → confirm → processing → done) |
+| Route                    | Purpose                                                                    |
+| ------------------------ | -------------------------------------------------------------------------- |
+| `/`                      | Public landing page with gift‑sending CTA                                  |
+| `/connect`               | Connect a Solana wallet                                                    |
+| `/app`                   | Wallet dashboard and first‑use sender‑name setup                           |
+| `/app/send`              | Gift and recipient details (token picker, amount)                          |
+| `/app/send/rules`        | PIN and expiry settings                                                    |
+| `/app/send/review`       | Live quote and sender‑signed escrow review                                 |
+| `/app/send/done/:giftId` | Claim link and PIN sharing page                                            |
+| `/app/gifts`             | Transfer history (confirmed transfers only)                                |
+| `/app/gifts/:giftId`     | Transfer status and details                                                |
+| `/app/activity`          | Transfer activity and private recipient feedback                           |
+| `/app/settings`          | Wallet and preferences                                                     |
+| `/claim/:giftId/*`       | Recipient claim and payout journey (receive → confirm → processing → done) |
 
 > The sender's display name is saved in browser local storage separately for each
 > wallet and copied into the transfer record at gift creation. It is not a wallet
@@ -390,6 +390,12 @@ migration deployment against an unknown or production database.
   starter businesses, so payouts cannot go live until the account is verified
   and upgraded. Once verified, live payouts will be enabled and this limitation
   removed. All other app functionality works end-to-end.
+- **Wallet connection is desktop‑browser‑focused.** Connecting a wallet to send or
+  sign escrow transactions currently relies on a desktop browser wallet extension
+  (Phantom, Solflare, etc.) or a wallet's built‑in browser. Mobile wallet app
+  connection/handoff support for senders is an active improvement we are building
+  toward — recipients can still open claim links and receive on any device without
+  a wallet, but sender-side wallet connection on mobile is not yet supported.
 
 ---
 
