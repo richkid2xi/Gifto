@@ -42,6 +42,26 @@ import {
   verifyPaystackSignature,
   verifyTransfer,
 } from "./paystack";
+import {
+  FonbnkError,
+  getFonbnkQuote,
+  createFonbnkOrder,
+  getFonbnkOrder,
+  isRecoverableFonbnkError,
+  mapNetworkToFonbnkCarrier,
+  mapFonbnkStatus,
+  verifyFonbnkWebhookSignature,
+} from "./fonbnk";
+import {
+  isFonbnkConfigured,
+  assertFonbnkConfigured,
+  getFonbnkWebhookSecret,
+} from "./fonbnkConfig";
+import {
+  getJupiterConfig,
+  isJupiterConfigured,
+} from "./jupiterConfig";
+import { swapSolToUsdc } from "./jupiter";
 import { createWalletFeedbackMessage, verifyWalletMessageSignature } from "./walletFeedback";
 
 const prisma = new PrismaClient();
@@ -51,6 +71,16 @@ const MAX_PIN_ATTEMPTS = 5;
 const PIN_LOCK_MINUTES = 15;
 const CLAIM_SESSION_MILLISECONDS = 12 * 60 * 60 * 1000;
 const WALLET_FEEDBACK_SESSION_MILLISECONDS = 12 * 60 * 60 * 1000;
+
+export function resolvePayoutProvider(): string {
+  const payoutProvider = (process.env.PAYOUT_PROVIDER ?? "auto").trim().toLowerCase();
+  if (payoutProvider === "paystack" || payoutProvider === "fonbnk") {
+    return payoutProvider;
+  }
+  // "auto": prefer Fonbnk if configured, otherwise Paystack
+  if (isFonbnkConfigured()) return "fonbnk";
+  return "paystack";
+}
 
 const REQUIRED_ENV_VARS = [
   "SOLANA_RPC_URL",
@@ -91,7 +121,8 @@ app.use(
   express.json({
     limit: "32kb",
     verify: (request, _response, body) => {
-      if ((request as Request).originalUrl.startsWith("/api/paystack/webhook")) {
+      const url = (request as Request).originalUrl;
+      if (url.startsWith("/api/paystack/webhook") || url.startsWith("/api/fonbnk/webhook")) {
         (request as RequestWithRawBody).rawBody = Buffer.from(body);
       }
     },
@@ -2061,8 +2092,9 @@ async function createOrReusePayout(transferId: string, amountPesewas: number) {
     ) {
       throw new HttpError(409, "escrow_not_settled", "The Solana escrow has not been settled.");
     }
+    const provider = resolvePayoutProvider();
     const latest = await transaction.payout.findFirst({
-      where: { transferId, provider: "paystack" },
+      where: { transferId },
       orderBy: { createdAt: "desc" },
     });
     if (latest && latest.status !== "FAILED") {
@@ -2070,7 +2102,7 @@ async function createOrReusePayout(transferId: string, amountPesewas: number) {
     }
 
     const attemptCount = await transaction.payout.count({
-      where: { transferId, provider: "paystack" },
+      where: { transferId },
     });
     const reference = `gifto-${transferId.replace(/-/g, "")}-${attemptCount + 1}`;
     if (transfer.status !== "PAYOUT_INITIATED") {
@@ -2083,14 +2115,14 @@ async function createOrReusePayout(transferId: string, amountPesewas: number) {
           transferId,
           fromStatus: transfer.status,
           toStatus: "PAYOUT_INITIATED",
-          reason: "Solana escrow is settled; Paystack payout is being prepared.",
+          reason: "Solana escrow is settled; payout is being prepared.",
         },
       });
     }
     return transaction.payout.create({
       data: {
         transferId,
-        provider: "paystack",
+        provider,
         status: "PENDING",
         amountGhs: new Prisma.Decimal(amountPesewas).div(100),
         currency: "GHS",
@@ -2100,12 +2132,104 @@ async function createOrReusePayout(transferId: string, amountPesewas: number) {
   });
 }
 
-async function initiatePaystackPayout(
+async function applyFonbnkOrderStatus(input: {
+  payoutId: string;
+  status: string;
+  eventTime: Date;
+  eventId?: string;
+  reference?: string;
+}): Promise<void> {
+  await prisma.$transaction(async (transaction) => {
+    if (input.eventId && input.reference) {
+      await transaction.providerWebhookEvent.create({
+        data: {
+          provider: "fonbnk",
+          eventId: input.eventId,
+          reference: input.reference,
+          eventTime: input.eventTime,
+        },
+      });
+    }
+    const payout = await transaction.payout.findUnique({ where: { id: input.payoutId } });
+    if (!payout) return;
+    if (payout.providerEventAt && payout.providerEventAt.getTime() >= input.eventTime.getTime()) return;
+
+    const payoutStatus = mapFonbnkStatus(input.status);
+    await transaction.payout.update({
+      where: { id: payout.id },
+      data: {
+        status: payoutStatus,
+        providerEventAt: input.eventTime,
+        submissionLeaseUntil: null,
+        failureCode: payoutStatus === "FAILED" ? `fonbnk_${input.status.toLowerCase()}` : null,
+      },
+    });
+
+    const transfer = await transaction.transfer.findUnique({ where: { id: payout.transferId } });
+    if (!transfer) return;
+    const transferStatus =
+      payoutStatus === "COMPLETED"
+        ? "COMPLETED"
+        : payoutStatus === "FAILED"
+          ? "PAYOUT_FAILED"
+          : "PAYOUT_INITIATED";
+    if (transfer.status !== transferStatus) {
+      await transaction.transfer.update({
+        where: { id: transfer.id },
+        data: { status: transferStatus },
+      });
+      await transaction.transferStatusEvent.create({
+        data: {
+          transferId: transfer.id,
+          fromStatus: transfer.status,
+          toStatus: transferStatus,
+          reason: `Fonbnk order status changed to ${input.status}.`,
+        },
+      });
+    }
+  });
+}
+
+async function markFonbnkPayoutFailed(payoutId: string, code: string): Promise<void> {
+  const now = new Date();
+  await prisma.$transaction(async (transaction) => {
+    const payout = await transaction.payout.findUnique({ where: { id: payoutId } });
+    if (!payout || payout.status === "COMPLETED") return;
+    await transaction.payout.update({
+      where: { id: payoutId },
+      data: {
+        status: "FAILED",
+        failureCode: code,
+        providerEventAt: now,
+        submissionLeaseUntil: null,
+      },
+    });
+    const transfer = await transaction.transfer.findUnique({ where: { id: payout.transferId } });
+    if (!transfer || transfer.status === "PAYOUT_FAILED") return;
+    await transaction.transfer.update({
+      where: { id: transfer.id },
+      data: { status: "PAYOUT_FAILED" },
+    });
+    await transaction.transferStatusEvent.create({
+      data: {
+        transferId: transfer.id,
+        fromStatus: transfer.status,
+        toStatus: "PAYOUT_FAILED",
+        reason: "Fonbnk declined the transfer request.",
+      },
+    });
+  });
+}
+
+async function initiatePayout(
   payoutId: string,
   input: { network: string; phone: string; name: string },
   transferId: string,
 ) {
   const now = new Date();
+  const transfer = await prisma.transfer.findUnique({ where: { id: transferId } });
+  if (!transfer) throw new HttpError(404, "transfer_not_found", "Transfer not found.");
+
   const lease = await prisma.payout.updateMany({
     where: {
       id: payoutId,
@@ -2119,7 +2243,101 @@ async function initiatePaystackPayout(
   }
 
   let payout = await prisma.payout.findUniqueOrThrow({ where: { id: payoutId } });
+  let activeProvider =
+    payout.provider === "fonbnk" || payout.provider === "paystack"
+      ? payout.provider
+      : resolvePayoutProvider();
+
+  // --- Jupiter SOL → USDC normalization (before Fonbnk quote) ---
+  if (transfer.asset === "SOL" && transfer.amountAtomic > 0n) {
+    const senderPublicKey = transfer.senderWallet || "";
+    try {
+      const swapInfo = await swapSolToUsdc(transfer.amountAtomic, senderPublicKey);
+      console.info(
+        `Jupiter SOL→USDC swap for transfer ${transferId}: simulated=${swapInfo.simulated}, input SOL=${transfer.amountAtomic.toString()}, output USDC=${swapInfo.usdcAmountAtomic.toString()}`,
+      );
+      await prisma.transferStatusEvent.create({
+        data: {
+          transferId,
+          fromStatus: transfer.status,
+          toStatus: transfer.status,
+          reason: swapInfo.simulated
+            ? `Jupiter Devnet pass-through normalized ${transfer.amountAtomic.toString()} lamports to ${swapInfo.usdcAmountAtomic.toString()} USDC micro-units.`
+            : `Jupiter swap normalized ${transfer.amountAtomic.toString()} lamports to ${swapInfo.usdcAmountAtomic.toString()} USDC micro-units.`,
+        },
+      });
+    } catch (swapError) {
+      console.error(`Jupiter SOL→USDC swap failed for transfer ${transferId}:`, swapError);
+    }
+  }
+
   try {
+    if (activeProvider === "fonbnk") {
+      try {
+        const carrierCode = mapNetworkToFonbnkCarrier(input.network);
+        const phone233 = input.phone.startsWith("233")
+          ? input.phone
+          : `233${input.phone.replace(/^0/, "")}`;
+        const orderParams = payout.idempotencyKey;
+
+        if (payout.providerReference) {
+          const existing = await getFonbnkOrder(orderParams);
+          await applyFonbnkOrderStatus({
+            payoutId,
+            status: existing.status,
+            eventTime: new Date(existing.updatedAt),
+            reference: orderParams,
+          });
+          return prisma.payout.findUniqueOrThrow({ where: { id: payoutId } });
+        }
+
+        await getFonbnkQuote({
+          amount: Number(payout.amountGhs),
+          currencyCode: "GHS",
+          countryIsoCode: "GH",
+          paymentChannel: "mobile_money",
+          carrierCode,
+        });
+
+        const order = await createFonbnkOrder({
+          orderParams,
+          amount: Number(payout.amountGhs),
+          currencyCode: "GHS",
+          countryIsoCode: "GH",
+          phoneNumber: phone233,
+          carrierCode,
+          paymentChannel: "mobile_money",
+          metadata: { transferId, recipientName: input.name },
+        });
+
+        await prisma.payout.update({
+          where: { id: payoutId },
+          data: { providerReference: order.id },
+        });
+        await applyFonbnkOrderStatus({
+          payoutId,
+          status: order.status,
+          eventTime: new Date(order.updatedAt),
+          reference: orderParams,
+        });
+        console.info(`Fonbnk primary payout fulfilled for transfer ${transferId}.`);
+        return prisma.payout.findUniqueOrThrow({ where: { id: payoutId } });
+      } catch (error) {
+        const recoverable = isRecoverableFonbnkError(error);
+        const fallbackEnabled = process.env.FONBNK_FALLBACK_TO_PAYSTACK?.toLowerCase() !== "false";
+        if (!recoverable || !fallbackEnabled) throw error;
+        console.warn(`Fonbnk unavailable for transfer ${transferId}, falling back to Paystack.`);
+        activeProvider = "paystack";
+        await prisma.payout.update({
+          where: { id: payoutId },
+          data: { provider: "paystack", providerReference: null },
+        });
+        payout = await prisma.payout.findUniqueOrThrow({ where: { id: payoutId } });
+      }
+    }
+
+    assertPaystackConfigured();
+
     if (payout.providerReference) {
       const verified = await verifyTransfer(payout.idempotencyKey);
       await applyPaystackTransferStatus({
@@ -2143,7 +2361,11 @@ async function initiatePaystackPayout(
       });
       return prisma.payout.findUniqueOrThrow({ where: { id: payoutId } });
     } catch (error) {
-      if (!(error instanceof PaystackError) || error.status !== 404) throw error;
+      if (error instanceof PaystackError && error.status === 404) {
+        // Fall through to initiate.
+      } else {
+        throw error;
+      }
     }
 
     if (!payout.recipientCode) {
@@ -2175,20 +2397,32 @@ async function initiatePaystackPayout(
       status: initiated.status,
       eventTime: statusTime(initiated),
     });
+    console.info(`Paystack payout fulfilled for transfer ${transferId}.`);
   } catch (error) {
+    if (error instanceof FonbnkError) {
+      await markFonbnkPayoutFailed(payoutId, error.code || `fonbnk_http_${error.status}`);
+      throw new HttpError(
+        502,
+        "payout_rejected",
+        error.message || "Off-ramp declined the payout. Check the recipient details and try again.",
+      );
+    }
     if (error instanceof PaystackError && error.status >= 400 && error.status < 500) {
       await markPaystackPayoutFailed(payoutId, `paystack_http_${error.status}`);
       throw new HttpError(
         502,
         "payout_rejected",
-        "Paystack declined the payout. Check the recipient details and try again.",
+        error.message || "Off-ramp declined the payout. Check the recipient details and try again.",
       );
     }
     await prisma.payout.updateMany({
       where: { id: payoutId },
       data: { submissionLeaseUntil: null },
     });
-    if (error instanceof PaystackError) {
+    if (
+      activeProvider === "paystack" &&
+      error instanceof PaystackError
+    ) {
       return prisma.payout.findUniqueOrThrow({ where: { id: payoutId } });
     }
     throw error;
@@ -2210,7 +2444,6 @@ const claimPayoutInput = z.object({
 app.post("/api/claims/:slug/payout", async (req, res, next) => {
   try {
     assertDatabaseConfigured();
-    assertPaystackConfigured();
     await assertEscrowSettlementConfigured();
     const input = claimPayoutInput.safeParse(req.body);
     if (!input.success)
@@ -2277,7 +2510,7 @@ app.post("/api/claims/:slug/payout", async (req, res, next) => {
 
     if (["PAYOUT_INITIATED", "COMPLETED"].includes(transfer.status)) {
       const existing = await prisma.payout.findFirst({
-        where: { transferId: transfer.id, provider: "paystack" },
+        where: { transferId: transfer.id },
         orderBy: { createdAt: "desc" },
       });
       if (existing) {
@@ -2298,13 +2531,13 @@ app.post("/api/claims/:slug/payout", async (req, res, next) => {
       );
     }
 
-    const amountGhs = calcFee(Number(transfer.amountGhs)).net;
+const amountGhs = calcFee(Number(transfer.amountGhs)).net;
     const amountPesewas = Math.round(amountGhs * 100);
     if (!Number.isSafeInteger(amountPesewas) || amountPesewas <= 0) {
       throw new HttpError(400, "invalid_amount", "This gift has no payable GHS amount.");
     }
     const payout = await createOrReusePayout(transfer.id, amountPesewas);
-    const result = await initiatePaystackPayout(
+    const result = await initiatePayout(
       payout.id,
       {
         network: input.data.network,
@@ -2325,7 +2558,7 @@ app.get("/api/claims/:slug/payout", async (req, res, next) => {
     const claim = await findClaim(req.params.slug);
     if (!claim) throw new HttpError(404, "invalid", "Gift not found.");
     const payout = await prisma.payout.findFirst({
-      where: { transferId: claim.transfer.id, provider: "paystack" },
+      where: { transferId: claim.transfer.id },
       orderBy: { createdAt: "desc" },
     });
     if (!payout) {
@@ -2342,14 +2575,27 @@ app.get("/api/claims/:slug/payout", async (req, res, next) => {
     }
     if (payout.status === "PENDING" || payout.status === "PROCESSING") {
       try {
-        const verified = await verifyTransfer(payout.idempotencyKey);
-        await applyPaystackTransferStatus({
-          payoutId: payout.id,
-          status: verified.status,
-          eventTime: statusTime(verified),
-        });
+        if (payout.provider === "fonbnk") {
+          const order = await getFonbnkOrder(payout.idempotencyKey);
+          await applyFonbnkOrderStatus({
+            payoutId: payout.id,
+            status: order.status,
+            eventTime: new Date(order.updatedAt),
+            reference: payout.idempotencyKey,
+          });
+        } else {
+          const verified = await verifyTransfer(payout.idempotencyKey);
+          await applyPaystackTransferStatus({
+            payoutId: payout.id,
+            status: verified.status,
+            eventTime: statusTime(verified),
+          });
+        }
       } catch (error) {
-        if (!(error instanceof PaystackError) || error.status !== 404) throw error;
+        const isNotFound =
+          (error instanceof PaystackError && error.status === 404) ||
+          (error instanceof FonbnkError && error.status === 404);
+        if (!isNotFound) throw error;
       }
     }
     res.json(getPayoutState(await prisma.payout.findUniqueOrThrow({ where: { id: payout.id } })));
@@ -2375,18 +2621,18 @@ app.post("/api/claims/:slug/feedback", async (req, res, next) => {
       throw new HttpError(
         409,
         "feedback_not_available",
-        "Feedback is available after Paystack confirms the payout.",
+        "Feedback is available after the payout is confirmed.",
       );
     }
     const completedPayout = await prisma.payout.findFirst({
-      where: { transferId: claim.transfer.id, provider: "paystack", status: "COMPLETED" },
+      where: { transferId: claim.transfer.id, status: "COMPLETED" },
       select: { id: true },
     });
     if (!completedPayout) {
       throw new HttpError(
         409,
         "feedback_not_available",
-        "Feedback is available after Paystack confirms the payout.",
+        "Feedback is available after the payout is confirmed.",
       );
     }
 
@@ -2415,6 +2661,21 @@ const paystackWebhookSchema = z.object({
   data: z
     .object({
       reference: z.string().min(16).max(50),
+    })
+    .passthrough(),
+});
+
+const fonbnkWebhookSchema = z.object({
+  event: z.string().min(1),
+  data: z
+    .object({
+      id: z.string().min(1),
+      orderParams: z.string().min(1),
+      status: z.string().min(1),
+      amount: z.number().finite(),
+      currencyCode: z.string().min(1),
+      phoneNumber: z.string().min(1),
+      carrierCode: z.string().min(1),
     })
     .passthrough(),
 });
@@ -2451,6 +2712,50 @@ app.post("/api/paystack/webhook", async (req, res, next) => {
         return res.status(200).json({ received: true, duplicate: true });
       }
       throw error;
+    }
+    res.status(200).json({ received: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post("/api/fonbnk/webhook", async (req, res, next) => {
+  try {
+    assertDatabaseConfigured();
+    const rawBody = (req as RequestWithRawBody).rawBody;
+    const signature = req.header("x-fonbnk-signature") || "";
+    const timestamp = req.header("x-timestamp") || "";
+    if (!rawBody || !verifyFonbnkWebhookSignature(rawBody, signature, getFonbnkWebhookSecret())) {
+      return res.status(401).json({ error: { code: "invalid_signature", message: "Fonbnk webhook signature is invalid." } });
+    }
+    if (timestamp) {
+      const tsMs = Number(timestamp);
+      if (!Number.isFinite(tsMs) || Math.abs(Date.now() - tsMs) > 5 * 60_000) {
+        return res.status(400).json({ error: { code: "stale_timestamp", message: "Fonbnk webhook timestamp is invalid or expired." } });
+      }
+    }
+    const event = fonbnkWebhookSchema.safeParse(req.body);
+    if (!event.success) return res.status(200).json({ received: true, ignored: true });
+    const payout = await prisma.payout.findUnique({ where: { idempotencyKey: event.data.data.orderParams } });
+    if (!payout || payout.provider !== "fonbnk") return res.status(200).json({ received: true, ignored: true });
+    const now = new Date();
+    const eventId = createHash("sha256").update(rawBody).digest("hex");
+    try {
+      await applyFonbnkOrderStatus({
+        payoutId: payout.id,
+        status: event.data.data.status,
+        eventTime: now,
+        reference: event.data.data.orderParams,
+        eventId,
+      });
+    } catch (applyError) {
+      if (applyError instanceof Prisma.PrismaClientKnownRequestError && applyError.code === "P2002") {
+        return res.status(200).json({ received: true, duplicate: true });
+      }
+      if (applyError instanceof FonbnkError && /recoverable|route|unavailable/i.test(applyError.message)) {
+        return res.status(200).json({ received: true, deferred: true, reason: applyError.message });
+      }
+      throw applyError;
     }
     res.status(200).json({ received: true });
   } catch (error) {
@@ -2571,7 +2876,8 @@ app.use(errorHandler);
 
 validateStartupEnvironment();
 
-if (!process.env.VERCEL) {
+const isTestRunner = process.argv.some((arg) => arg.includes(".test."));
+if (!process.env.VERCEL && !isTestRunner) {
   app.listen(apiPort, "0.0.0.0", () => {
     console.info(`Gifto API listening on port ${apiPort}`);
   });

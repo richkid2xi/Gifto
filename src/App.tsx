@@ -1079,7 +1079,7 @@ function Landing({
             ],
             [
               "Treasury Off-Ramp",
-              "Values on-chain Solana Treasury reserves in GHS against Paystack float.",
+              "Values on-chain Solana Treasury reserves in GHS against off-ramp settlement float.",
             ],
           ].map(([title, copy]) => (
             <div className="coingecko-pillar" key={title}>
@@ -1777,9 +1777,9 @@ function getTransferEventLabel(status: LiveTransferStatus): string {
     LOCKED: "Escrow locked on Devnet",
     CLAIMING: "Recipient claim locked",
     ESCROW_SETTLED: "Escrow released to treasury",
-    PAYOUT_INITIATED: "Paystack payout initiated",
-    PAYOUT_FAILED: "Paystack payout failed",
-    COMPLETED: "Paystack payout completed",
+    PAYOUT_INITIATED: "Off-ramp payout initiated",
+    PAYOUT_FAILED: "Off-ramp payout failed",
+    COMPLETED: "Off-ramp payout completed",
     CLAIMED: "Gift claim recorded",
     PAYOUT_PENDING: "Payout processing",
     PAID_OUT: "Payout completed",
@@ -2145,7 +2145,7 @@ function Dashboard({ go }: { go: (to: string) => void }) {
                 ? "Transfer history could not be loaded."
                 : !walletAddress
                   ? "Connect your wallet to view payout history."
-                  : "Payout statuses are synchronized from Paystack."}
+                  : "Payout statuses are synchronized from the off-ramp provider."}
             </small>
           </div>
         </section>
@@ -3301,7 +3301,7 @@ function GiftDetail({
                     : transfer.status === "PAYOUT_FAILED"
                       ? "Payout failed; recipient can retry"
                       : transfer.status === "PAYOUT_INITIATED"
-                        ? "Paystack is processing the payout"
+                        ? "Off-ramp is processing the payout"
                         : transfer.status === "ESCROW_SETTLED"
                           ? "Escrow settled; payout is being prepared"
                           : "Not initiated"}
@@ -3503,7 +3503,7 @@ function SettingsPage({ go }: { go: (to: string) => void }) {
         </section>
         <section className="panel settings-card">
           <h2>Treasury & off-ramp liquidity</h2>
-          {liquidityLoading && <p className="inline-warning">Loading treasury & Paystack float…</p>}
+          {liquidityLoading && <p className="inline-warning">Loading treasury & off-ramp float…</p>}
           {liquidityError && (
             <p className="inline-warning" role="alert">
               {liquidityError}
@@ -3526,7 +3526,7 @@ function SettingsPage({ go }: { go: (to: string) => void }) {
                 </strong>
               </span>
               <span>
-                <label>Paystack GHS float</label>
+                <label>Off-ramp GHS float</label>
                 <strong>
                   {liquidity.paystackBalanceGhs !== null
                     ? formatGhs(Number(liquidity.paystackBalanceGhs))
@@ -3547,7 +3547,7 @@ function SettingsPage({ go }: { go: (to: string) => void }) {
                     ? "Healthy"
                     : liquidity.coverageStatus === "rebalance_needed"
                       ? `Rebalance needed (GH¢${liquidity.rebalanceNeededGhs})`
-                      : "Paystack unconfigured"}
+                      : "Off-ramp unconfigured"}
                 </strong>
               </span>
             </div>

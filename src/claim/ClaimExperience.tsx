@@ -1040,7 +1040,7 @@ function ProcessingClaim({
       </div>
       <span className="claim-kicker">PLEASE KEEP THIS PAGE OPEN</span>
       <h1>Sending your money</h1>
-      <p>We’re waiting for Solana settlement and Paystack to confirm the payout.</p>
+      <p>We’re waiting for Solana settlement and off-ramp confirmation to complete the payout.</p>
       <div className="processing-steps" aria-live="polite">
         {labels.map((label, index) => (
           <div className={index < step ? "done" : index === step ? "active" : ""} key={label}>
@@ -1341,7 +1341,7 @@ function DoneClaim({ gift, flow }: { gift: GiftData; flow: FlowState }) {
         </div>
       </section>
       <p className="honesty-note">
-        Paystack confirmed this payout. Contact support with your gift reference if the funds do not
+        Off-ramp confirmed this payout. Contact support with your gift reference if the funds do not
         appear in your MoMo wallet.
       </p>
       <footer className="done-footer">
