@@ -1,20 +1,48 @@
 {
-  "files": [
-    "/llms.txt",
-    "/ai-catalog.json",
-    "/.well-known/ai-catalog.json",
-    "/.well-known/ard.json",
-    "/robots.txt",
-    "/sitemap.xml",
-    "/og-image.png",
-    "/favicon.svg",
-    "/favicon.png",
-    "/coingecko.svg"
-  ],
   "rewrites": [
     {
       "source": "/api/(.*)",
       "destination": "/api"
+    },
+    {
+      "source": "/llms.txt",
+      "destination": "/llms.txt"
+    },
+    {
+      "source": "/ai-catalog.json",
+      "destination": "/ai-catalog.json"
+    },
+    {
+      "source": "/.well-known/ai-catalog.json",
+      "destination": "/.well-known/ai-catalog.json"
+    },
+    {
+      "source": "/.well-known/ard.json",
+      "destination": "/.well-known/ard.json"
+    },
+    {
+      "source": "/robots.txt",
+      "destination": "/robots.txt"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/sitemap.xml"
+    },
+    {
+      "source": "/og-image.png",
+      "destination": "/og-image.png"
+    },
+    {
+      "source": "/favicon.svg",
+      "destination": "/favicon.svg"
+    },
+    {
+      "source": "/favicon.png",
+      "destination": "/favicon.png"
+    },
+    {
+      "source": "/coingecko.svg",
+      "destination": "/coingecko.svg"
     },
     {
       "source": "/((?!api/).*)",
