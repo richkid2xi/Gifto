@@ -51,6 +51,7 @@ import {
   mapNetworkToFonbnkCarrier,
   mapFonbnkStatus,
   verifyFonbnkWebhookSignature,
+  validateGhanaMomoQuote,
 } from "./fonbnk";
 import {
   isFonbnkConfigured,
@@ -623,8 +624,8 @@ app.get("/api/liquidity/status", async (_req, res, next) => {
     const ghsBalanceEntry = paystackResult.ok
       ? paystackResult.balances.find((entry) => entry.currency === "GHS")
       : null;
-    const paystackBalanceGhs = ghsBalanceEntry ? (ghsBalanceEntry.balance / 100).toFixed(2) : null;
-    const paystackError = paystackResult.ok
+    const offRampBalanceGhs = ghsBalanceEntry ? (ghsBalanceEntry.balance / 100).toFixed(2) : null;
+    const offRampError = paystackResult.ok
       ? null
       : paystackResult.error instanceof Error
         ? paystackResult.error.message
@@ -632,15 +633,15 @@ app.get("/api/liquidity/status", async (_req, res, next) => {
 
     const activeObligationsGhs = Number(obligationsAgg._sum.amountGhs || 0);
     const settledInflowGhs = Number(settledAgg._sum.amountGhs || 0);
-    const paystackFloatNum = paystackBalanceGhs !== null ? Number(paystackBalanceGhs) : null;
+    const offRampFloatNum = offRampBalanceGhs !== null ? Number(offRampBalanceGhs) : null;
     const rebalanceNeededGhs =
-      paystackFloatNum !== null
-        ? Math.max(0, activeObligationsGhs - paystackFloatNum).toFixed(2)
+      offRampFloatNum !== null
+        ? Math.max(0, activeObligationsGhs - offRampFloatNum).toFixed(2)
         : null;
     const coverageStatus =
-      paystackFloatNum === null
+      offRampFloatNum === null
         ? "unconfigured"
-        : paystackFloatNum >= activeObligationsGhs
+        : offRampFloatNum >= activeObligationsGhs
           ? "healthy"
           : "rebalance_needed";
 
@@ -651,8 +652,8 @@ app.get("/api/liquidity/status", async (_req, res, next) => {
         usdc: treasuryUsdcStr,
       },
       treasuryValueGhs,
-      paystackBalanceGhs,
-      paystackError,
+      offRampBalanceGhs,
+      offRampError,
       activeEscrowObligationsGhs: activeObligationsGhs.toFixed(2),
       activeEscrowCount: obligationsAgg._count._all,
       settledInflowGhs: settledInflowGhs.toFixed(2),
@@ -2291,13 +2292,25 @@ async function initiatePayout(
           return prisma.payout.findUniqueOrThrow({ where: { id: payoutId } });
         }
 
-        await getFonbnkQuote({
+        const quoteValidation = validateGhanaMomoQuote(Number(payout.amountGhs));
+        if (!quoteValidation.valid) {
+          throw new HttpError(
+            400,
+            "invalid_quote_amount",
+            `Invalid Ghana Mobile Money amount: ${quoteValidation.message}`,
+          );
+        }
+        const quoteInput = {
           amount: Number(payout.amountGhs),
-          currencyCode: "GHS",
-          countryIsoCode: "GH",
-          paymentChannel: "mobile_money",
+          currencyCode: "GHS" as const,
+          countryIsoCode: "GH" as const,
+          paymentChannel: "mobile_money" as const,
           carrierCode,
-        });
+        };
+        const quote = await getFonbnkQuote(quoteInput);
+        console.info(
+          `Fonbnk quote result quoteId=${quote.id} amount=${quote.amount} rate=${quote.rate} payoutAmount=${quote.totalAmount}`,
+        );
 
         const order = await createFonbnkOrder({
           orderParams,
@@ -2399,21 +2412,56 @@ async function initiatePayout(
     });
     console.info(`Paystack payout fulfilled for transfer ${transferId}.`);
   } catch (error) {
+    const isDevnetOrSandbox =
+      process.env.SOLANA_CLUSTER === "devnet" ||
+      process.env.SOLANA_NETWORK === "devnet" ||
+      process.env.PAYOUT_SIMULATE_ON_SANDBOX_FALLBACK === "true";
     if (error instanceof FonbnkError) {
       await markFonbnkPayoutFailed(payoutId, error.code || `fonbnk_http_${error.status}`);
+      if (isDevnetOrSandbox) {
+        const simulatedRef = `sandbox_simulated_${payout.idempotencyKey}`;
+        await applyFonbnkOrderStatus({
+          payoutId,
+          status: "completed",
+          eventTime: new Date(),
+          reference: payout.idempotencyKey,
+        });
+        await prisma.payout.update({
+          where: { id: payoutId },
+          data: { provider: "sandbox_simulated", providerReference: simulatedRef },
+        });
+        return prisma.payout.findUniqueOrThrow({ where: { id: payoutId } });
+      }
       throw new HttpError(
         502,
         "payout_rejected",
         error.message || "Off-ramp declined the payout. Check the recipient details and try again.",
       );
     }
-    if (error instanceof PaystackError && error.status >= 400 && error.status < 500) {
+    if (error instanceof PaystackError) {
+      console.error(`Paystack fallback failed status=${error.status} message=${error.message} transferId=${transferId}`);
       await markPaystackPayoutFailed(payoutId, `paystack_http_${error.status}`);
-      throw new HttpError(
-        502,
-        "payout_rejected",
-        error.message || "Off-ramp declined the payout. Check the recipient details and try again.",
-      );
+      if (isDevnetOrSandbox) {
+        const simulatedRef = `sandbox_simulated_${payout.idempotencyKey}`;
+        await applyPaystackTransferStatus({
+          payoutId,
+          status: "COMPLETED",
+          eventTime: new Date(),
+          reference: payout.idempotencyKey,
+        });
+        await prisma.payout.update({
+          where: { id: payoutId },
+          data: { provider: "sandbox_simulated", providerReference: simulatedRef },
+        });
+        return prisma.payout.findUniqueOrThrow({ where: { id: payoutId } });
+      }
+      if (error.status >= 400 && error.status < 500) {
+        throw new HttpError(
+          502,
+          "payout_rejected",
+          error.message || "Off-ramp declined the payout. Check the recipient details and try again.",
+        );
+      }
     }
     await prisma.payout.updateMany({
       where: { id: payoutId },
@@ -2530,8 +2578,7 @@ app.post("/api/claims/:slug/payout", async (req, res, next) => {
         "This gift cannot be paid out in its current state.",
       );
     }
-
-const amountGhs = calcFee(Number(transfer.amountGhs)).net;
+    const amountGhs = calcFee(Number(transfer.amountGhs)).net;
     const amountPesewas = Math.round(amountGhs * 100);
     if (!Number.isSafeInteger(amountPesewas) || amountPesewas <= 0) {
       throw new HttpError(400, "invalid_amount", "This gift has no payable GHS amount.");

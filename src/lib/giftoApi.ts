@@ -462,8 +462,8 @@ export interface LiveLiquidityStatus {
     usdc: string;
   };
   treasuryValueGhs: string | null;
-  paystackBalanceGhs: string | null;
-  paystackError: string | null;
+  offRampBalanceGhs: string | null;
+  offRampError: string | null;
   activeEscrowObligationsGhs: string;
   activeEscrowCount: number;
   settledInflowGhs: string;

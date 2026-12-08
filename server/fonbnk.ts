@@ -36,6 +36,24 @@ export function isRecoverableFonbnkError(error: unknown): boolean {
   );
 }
 
+export function validateGhanaMomoQuote(amountGhs: number): { valid: boolean; message?: string } {
+  const amountGhsNum = Number(amountGhs);
+  if (isNaN(amountGhsNum) || amountGhsNum <= 0) {
+    return { valid: false, message: "Amount must be greater than 0" };
+  }
+  // Ghana Mobile Money off-ramp bounds: $1–$500 USD / 10–5,976 GHS
+  // Approximate conversion: 1 USD ≈ 1300 GHS, so $1–$500 ≈ 1300–650,000 GHS
+  // But the spec says 10–5,976 GHS, so we enforce that range
+  if (amountGhsNum < 10 || amountGhsNum > 5976) {
+    return { valid: false, message: "Amount must be between 10 and 5,976 GHS" };
+  }
+  // Round to whole units (step: 1, supportsDecimals: false)
+  if (amountGhsNum !== Math.round(amountGhsNum)) {
+    return { valid: false, message: "Amount must be a whole number of GHS" };
+  }
+  return { valid: true };
+}
+
 export type FonbnkCarrierCode = "gh_mtn" | "gh_vodafone" | "gh_airtel_tigo";
 
 export function mapNetworkToFonbnkCarrier(network: string): FonbnkCarrierCode {
@@ -141,10 +159,14 @@ export interface FonbnkQuoteResponse {
 }
 
 export async function getFonbnkQuote(input: FonbnkQuoteRequest): Promise<FonbnkQuoteResponse> {
-  return fonbnkRequest<FonbnkQuoteResponse>("/api/v2/quote", {
+  const result = await fonbnkRequest<FonbnkQuoteResponse>("/api/v2/quote", {
     method: "POST",
     body: JSON.stringify(input),
   });
+  console.info(
+    `Fonbnk quote OK quoteId=${result.id} amount=${result.amount} currencyCode=${result.currencyCode} carrierCode=${result.carrierCode} rate=${result.rate} totalAmount=${result.totalAmount} fees=${result.fees} expiresAt=${result.expiresAt}`,
+  );
+  return result;
 }
 
 export interface FonbnkOrderRequest {

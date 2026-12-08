@@ -3528,8 +3528,8 @@ function SettingsPage({ go }: { go: (to: string) => void }) {
               <span>
                 <label>Off-ramp GHS float</label>
                 <strong>
-                  {liquidity.paystackBalanceGhs !== null
-                    ? formatGhs(Number(liquidity.paystackBalanceGhs))
+                  {liquidity.offRampBalanceGhs !== null
+                    ? formatGhs(Number(liquidity.offRampBalanceGhs))
                     : "Unavailable"}
                 </strong>
               </span>
