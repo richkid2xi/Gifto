@@ -4,6 +4,11 @@ Gifto is a Solana gift-transfer app that lets anyone send crypto via a private l
 to a recipient who can claim the gift and request a Ghana cedi (GH¢) Mobile Money
 (MoMo) payout — no crypto wallet needed by the recipient.
 
+### Links & Demo
+- **Live App:** https://sendgifto.vercel.app/
+- **YouTube Explainer Video:** https://www.youtube.com/watch?v=3S47uoM9YhU&feature=youtu.be
+- **X Post:** https://x.com/elitechcreative/status/2130231716195516768
+
 ## What it does
 
 - **Sender**: Connects a Solana wallet, funds an on-chain escrow, shares a private
