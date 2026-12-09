@@ -23,6 +23,41 @@ to a recipient who can claim the gift and request a Ghana cedi (GH¢) Mobile Mon
 
 ---
 
+## Judge Quick-Test Guide (2-Minute End-to-End Walkthrough)
+
+> **Built for the Superteam × CoinGecko Long Tail Hackathon (Consumer Apps Track):**
+> A non-crypto recipient can open a private link and cash out to Ghana Mobile Money in under 60 seconds without a wallet, seed phrase, or exchange account.
+
+### Part 1: Sender Flow (Create & Lock a Gift)
+1. **Open the live site** (or local app at `http://localhost:8443`) and click **Launch App** → **Connect Wallet** (Phantom or Solflare on **Solana Devnet** with a small Devnet SOL/USDC balance).
+2. **Step 1 — What (`/app/send`):**
+   - Pick **SOL** or **USDC** (CoinGecko live GHS pricing is shown inline).
+   - Enter a gift amount in **GH¢** (e.g. `50`), a recipient name (e.g. `Ama`), and an optional note, then click **Continue**.
+3. **Step 2 — Rules (`/app/send/rules`):**
+   - Optionally toggle **Protect with a PIN** (auto-generates a 4-digit code), choose an expiry window (e.g. `7 days`), and choose who covers the 2% fee. Click **Review gift**.
+4. **Step 3 — Review & Lock (`/app/send/review`):**
+   - Inspect the live **CoinGecko** `GH¢` rate, countdown timer, and exact token lock amount.
+   - Click **Approve & lock gift** and sign the Solana Devnet escrow transaction in your wallet.
+5. **Share (`/app/send/done/:id`):**
+   - Copy the generated **private claim link** (and note the 4-digit PIN if enabled).
+
+### Part 2: Claimer Flow (No Crypto Wallet Required)
+1. **Open the claim link** in a fresh tab or mobile browser (`/claim/:id`).
+2. **Unwrap & PIN:** Click **Open gift**. If PIN-protected, enter the 4-digit PIN to reveal the animated gift card and `GH¢` value.
+3. **Enter MoMo Details (`/claim/:id/receive`):**
+   - Select a Ghana Mobile Money network (**MTN MoMo**, **Telecel Cash**, or **AT Money** — auto-detected from prefix) and enter/confirm a 10-digit Ghana phone number (e.g. `055 123 4567`).
+4. **Review & Cash Out (`/claim/:id/confirm`):**
+   - Verify the masked number, review the **CoinGecko-backed** quote and fee breakdown, check the confirmation box, and click **Confirm & receive money**.
+5. **Processing & Receipt:**
+   - Watch the live payout steps (`Swapping/routing` → `Sending to MoMo` → `Payment sent`) settle onto a printable/shareable receipt, with an optional thank-you note sent back to the sender's dashboard.
+
+### How CoinGecko & Solana Power This Flow
+- **CoinGecko API (`/simple/price`):** Drives live `SOL/USDC → GHS` conversion on Send, re-quotes at Claim time so recipients see exact cedi payouts, and powers the floating live converter across the app with visible attribution.
+- **Solana (`gifto-escrow` Anchor program):** Locks sender funds on-chain until claimed or reclaimed after expiry (`refund_sol` / `refund_token`).
+- **Jupiter + Fonbnk (+ Paystack fallback):** Normalizes `SOL → USDC` via Jupiter Swap API v2 (Devnet pass-through on Devnet) and routes `GHS` payouts to MTN/Telecel/AT Mobile Money.
+
+---
+
 ## Architecture & Off-Ramp Flow
 
 ```
