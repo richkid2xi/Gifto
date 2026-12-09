@@ -75,7 +75,9 @@ function mapLivePayoutError(error: unknown): ClaimApiError {
     const missing = error.missing.length
       ? ` Missing configuration: ${error.missing.join(", ")}.`
       : "";
-    return new ClaimApiError("payout", `${error.message}${missing}`);
+    const transient =
+      error.status === 0 || error.status === 409 || error.status === 429 || error.status >= 500;
+    return new ClaimApiError(transient ? "unavailable" : "payout", `${error.message}${missing}`);
   }
   return new ClaimApiError(
     "payout",

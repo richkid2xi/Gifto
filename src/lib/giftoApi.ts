@@ -138,6 +138,21 @@ export interface LivePayoutStatus {
   state: LivePayoutState;
   transactionReference?: string;
   paidAt?: string;
+  fonbnkOrder?: {
+    orderId: string;
+    status: string;
+    depositCurrencyCode?: string;
+    depositAmount?: number;
+    payoutCurrencyCode?: string;
+    payoutAmount?: number;
+    expiresAt?: string;
+    depositInstructions?: {
+      recipientWalletAddress?: string;
+      senderWalletAddress?: string;
+      amountToSend?: number;
+      instructionsText?: string;
+    };
+  };
 }
 
 interface ApiErrorBody {
@@ -462,8 +477,8 @@ export interface LiveLiquidityStatus {
     usdc: string;
   };
   treasuryValueGhs: string | null;
-  paystackBalanceGhs: string | null;
-  paystackError: string | null;
+  offRampBalanceGhs: string | null;
+  offRampError: string | null;
   activeEscrowObligationsGhs: string;
   activeEscrowCount: number;
   settledInflowGhs: string;

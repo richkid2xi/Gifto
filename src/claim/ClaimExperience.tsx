@@ -20,6 +20,7 @@ import {
   type Gift as GiftData,
   type MomoNetwork,
   type PayoutDetails,
+  type PayoutStatus,
 } from "../lib/claim/types";
 import { copyToClipboard } from "../lib/clipboard";
 import { saveLiveClaimFeedback } from "../lib/giftoApi";
@@ -608,27 +609,22 @@ function ReceiveDetails({
         <h1>Where should we send it?</h1>
         <p>Choose your network and confirm the number carefully.</p>
       </div>
-      <fieldset className="network-selector">
-        <legend>Mobile money network</legend>
-        <div>
+      <label className="receiver-field">
+        <span>Mobile money network</span>
+        <select
+          value={network}
+          onChange={(event) => {
+            setNetwork(event.target.value as MomoNetwork);
+            setManuallySelected(true);
+          }}
+        >
           {(Object.keys(networkDetails) as MomoNetwork[]).map((key) => (
-            <label className={network === key ? "selected" : ""} key={key}>
-              <input
-                type="radio"
-                name="network"
-                checked={network === key}
-                onChange={() => {
-                  setNetwork(key);
-                  setManuallySelected(true);
-                }}
-              />
-              <i style={{ background: networkDetails[key].color }} />
-              <span>{networkDetails[key].label}</span>
-              <Check />
-            </label>
+            <option key={key} value={key}>
+              {networkDetails[key].label}
+            </option>
           ))}
-        </div>
-      </fieldset>
+        </select>
+      </label>
       <label className="receiver-field">
         <span>MoMo number</span>
         <input
@@ -790,10 +786,6 @@ function ConfirmClaim({
       )}
       <div className="claim-breakdown">
         <span>
-          <label>Gift amount</label>
-          <strong>{money(quote.gross)}</strong>
-        </span>
-        <span>
           <label>
             Gifto fee ({feePercent()}) {quote.feesDeductedFromGift ? "" : "· paid by sender"}{" "}
             <button aria-label="About this fee" onClick={() => setFeeInfo(true)}>
@@ -898,16 +890,79 @@ function ProcessingClaim({
 }) {
   const [step, setStep] = useState(0);
   const [failed, setFailed] = useState(false);
+  const [timedOut, setTimedOut] = useState(false);
+  const [latestStatus, setLatestStatus] = useState<PayoutStatus | null>(null);
   const [failureMessage, setFailureMessage] = useState("");
   const [retries, setRetries] = useState(0);
   const [running, setRunning] = useState(false);
+
+  const finishWithStatus = (result: PayoutStatus, startedAt: number) => {
+    if (result.state === "paid") {
+      if (!gift.isLive) {
+        try {
+          markMockGiftPaidOut(gift.id, Date.now() - startedAt);
+        } catch (error) {
+          window.dispatchEvent(
+            new CustomEvent("gifto:toast", {
+              detail: {
+                message: "Gift paid, but dashboard status could not be saved",
+                detail: error instanceof Error ? error.message : "Refresh and check your gifts.",
+                kind: "error",
+              },
+            }),
+          );
+        }
+      }
+      update({
+        processing: false,
+        done: true,
+        transactionReference: result.transactionReference,
+        paidAt: result.paidAt,
+      });
+      navigate(`/claim/${gift.id}/done${window.location.search}`, { replace: true });
+      return;
+    }
+    if (result.state === "failed") {
+      setFailureMessage("Your money is safe. You can retry the transfer or change the MoMo number.");
+      setFailed(true);
+    } else {
+      setTimedOut(true);
+    }
+    setRunning(false);
+  };
+
+  const pollUntilSettled = async (initial: PayoutStatus) => {
+    let result = initial;
+    setLatestStatus(result);
+    let consecutiveErrors = 0;
+    for (
+      let attempt = 0;
+      attempt < 45 && result.state !== "paid" && result.state !== "failed";
+      attempt += 1
+    ) {
+      setStep(2);
+      await new Promise((resolve) => window.setTimeout(resolve, 2_000));
+      try {
+        result = await getPayoutStatus(gift.id);
+        setLatestStatus(result);
+        consecutiveErrors = 0;
+      } catch {
+        consecutiveErrors += 1;
+        if (consecutiveErrors >= 5) break;
+      }
+    }
+    return result;
+  };
+
   const run = async () => {
     if (!flow.details || running) return;
     const startedAt = Date.now();
     setRunning(true);
     setFailed(false);
+    setTimedOut(false);
     setStep(0);
     setFailureMessage("");
+    setLatestStatus(null);
     try {
       if (!gift.isLive) {
         for (let index = 0; index < 3; index += 1) {
@@ -917,62 +972,55 @@ function ProcessingClaim({
           );
         }
       }
-      const started = await claimGift(gift.id, flow.details);
+      let started: PayoutStatus;
+      try {
+        started = await claimGift(gift.id, flow.details);
+      } catch (startError) {
+        let recovered: PayoutStatus | null = null;
+        try {
+          const status = await getPayoutStatus(gift.id);
+          if (
+            status.state === "paid" ||
+            status.state === "sending" ||
+            status.state === "failed"
+          ) {
+            recovered = status;
+          }
+        } catch {
+          recovered = null;
+        }
+        if (!recovered) throw startError;
+        started = recovered;
+      }
+      setLatestStatus(started);
       if (started.state === "failed") {
         setFailureMessage("Your money is safe. You can try again or check the MoMo number.");
         setFailed(true);
         setRunning(false);
         return;
       }
-      let result = started;
-      for (
-        let attempt = 0;
-        attempt < 30 && result.state !== "paid" && result.state !== "failed";
-        attempt += 1
-      ) {
-        setStep(2);
-        await new Promise((resolve) => window.setTimeout(resolve, 2_000));
-        result = await getPayoutStatus(gift.id);
-      }
-      if (result.state === "paid") {
-        if (!gift.isLive) {
-          try {
-            markMockGiftPaidOut(gift.id, Date.now() - startedAt);
-          } catch (error) {
-            window.dispatchEvent(
-              new CustomEvent("gifto:toast", {
-                detail: {
-                  message: "Gift paid, but dashboard status could not be saved",
-                  detail: error instanceof Error ? error.message : "Refresh and check your gifts.",
-                  kind: "error",
-                },
-              }),
-            );
-          }
-        }
-        update({
-          processing: false,
-          done: true,
-          transactionReference: result.transactionReference,
-          paidAt: result.paidAt,
-        });
-        navigate(`/claim/${gift.id}/done${window.location.search}`, { replace: true });
-      } else {
-        setFailureMessage(
-          result.state === "failed"
-            ? "Your money is safe. You can retry the transfer or change the MoMo number."
-            : "The payout is still processing. Check again shortly; retrying will not create a duplicate transfer.",
-        );
-        setFailed(true);
-        setRunning(false);
-      }
+      const result = await pollUntilSettled(started);
+      finishWithStatus(result, startedAt);
     } catch (error) {
-      setFailureMessage(
-        error instanceof Error
-          ? error.message
-          : "The payout could not be completed. Please try again.",
-      );
-      setFailed(true);
+      setRunning(false);
+      if (error instanceof ClaimApiError && error.code === "payout") {
+        setFailureMessage(error.message);
+        setFailed(true);
+      } else {
+        setTimedOut(true);
+      }
+    }
+  };
+
+  const resumePolling = async () => {
+    if (running) return;
+    setRunning(true);
+    setTimedOut(false);
+    try {
+      const result = await pollUntilSettled(latestStatus ?? { state: "sending" });
+      finishWithStatus(result, Date.now());
+    } catch {
+      setTimedOut(true);
       setRunning(false);
     }
   };
@@ -995,6 +1043,36 @@ function ProcessingClaim({
         >
           Add MoMo details
         </ActionButton>
+      </section>
+    );
+  if (timedOut)
+    return (
+      <section className="claim-state-card">
+        <div className="state-illustration">
+          <Clock3 />
+        </div>
+        <h1>Still sending your money</h1>
+        <p>
+          The payout is still processing and has not failed. Checking again will not create a
+          duplicate transfer.
+        </p>
+        {latestStatus?.transactionReference ? (
+          <p className="gift-reference">Reference {latestStatus.transactionReference}</p>
+        ) : null}
+        {latestStatus?.fonbnkOrder?.status === "deposit_awaiting" ? (
+          <p>Waiting for the USDC deposit to be confirmed before the MoMo payout is released.</p>
+        ) : null}
+        <div className="failure-actions">
+          <ActionButton onClick={resumePolling} disabled={running}>
+            Check again
+          </ActionButton>
+          <ActionButton
+            secondary
+            onClick={() => navigate(`/claim/${gift.id}/receive${window.location.search}`)}
+          >
+            Change MoMo number
+          </ActionButton>
+        </div>
       </section>
     );
   if (failed)
@@ -1040,7 +1118,12 @@ function ProcessingClaim({
       </div>
       <span className="claim-kicker">PLEASE KEEP THIS PAGE OPEN</span>
       <h1>Sending your money</h1>
-      <p>We’re waiting for Solana settlement and Paystack to confirm the payout.</p>
+      <p>We’re waiting for Solana settlement and off-ramp confirmation to complete the payout.</p>
+      {latestStatus?.fonbnkOrder?.status === "deposit_awaiting" ? (
+        <p className="gift-reference">
+          Off-ramp order {latestStatus.fonbnkOrder.orderId} is waiting for its USDC deposit.
+        </p>
+      ) : null}
       <div className="processing-steps" aria-live="polite">
         {labels.map((label, index) => (
           <div className={index < step ? "done" : index === step ? "active" : ""} key={label}>
@@ -1055,12 +1138,19 @@ function ProcessingClaim({
 }
 
 function DoneClaim({ gift, flow }: { gift: GiftData; flow: FlowState }) {
-  const quote = flow.quote ?? {
+  const fallbackQuote = flow.quote ?? {
     ...calcFee(gift.grossAmountGHS),
     deliveryCost: 0,
     feesDeductedFromGift: false,
     expiresAt: 0,
   };
+  const quote = gift.isLive
+    ? {
+        ...fallbackQuote,
+        net: Math.round(fallbackQuote.net),
+        fee: Math.round((fallbackQuote.gross - Math.round(fallbackQuote.net)) * 100) / 100,
+      }
+    : fallbackQuote;
   const [thanks, setThanks] = useState("");
   const [reaction, setReaction] = useState("");
   const [rating, setRating] = useState(0);
@@ -1341,7 +1431,7 @@ function DoneClaim({ gift, flow }: { gift: GiftData; flow: FlowState }) {
         </div>
       </section>
       <p className="honesty-note">
-        Paystack confirmed this payout. Contact support with your gift reference if the funds do not
+        Off-ramp confirmed this payout. Contact support with your gift reference if the funds do not
         appear in your MoMo wallet.
       </p>
       <footer className="done-footer">

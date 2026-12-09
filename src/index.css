@@ -195,7 +195,8 @@
   gap: 64px;
   padding-block: 64px 96px;
 }
-.hero-copy h1 {
+.hero-copy h1,
+.hero-copy .muted-headline {
   font:
     400 clamp(53px, 5.8vw, 86px)/0.94 "DM Serif Display",
     serif;
@@ -2063,13 +2064,13 @@ fieldset > small {
   margin-right: 3px;
 }
 .success-page {
-  max-width: 780px;
-  margin: 30px auto;
+  max-width: 700px;
+  margin: 24px auto;
   text-align: center;
 }
 .success-page h1 {
   font:
-    400 48px "DM Serif Display",
+    400 44px "DM Serif Display",
     serif;
   margin: 10px 0;
 }
@@ -2077,24 +2078,25 @@ fieldset > small {
   color: var(--muted);
 }
 .success-icon {
-  width: 65px;
-  height: 65px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   background: var(--mint);
   color: #111;
   display: grid;
   place-items: center;
-  margin: 0 auto 20px;
+  margin: 0 auto 16px;
 }
 .success-icon svg {
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
 }
 .ready-grid {
   display: grid;
-  grid-template-columns: 1.5fr 0.8fr;
-  gap: 12px;
-  margin: 35px 0 25px;
+  grid-template-columns: 1.25fr 0.95fr;
+  align-items: start;
+  gap: 14px;
+  margin: 26px 0 20px;
   text-align: left;
 }
 .share-card,
@@ -2102,7 +2104,7 @@ fieldset > small {
   border: 1px solid var(--line);
   background: var(--surface);
   border-radius: var(--r-md);
-  padding: 22px;
+  padding: 18px;
 }
 .share-card > label {
   font-size: 9px;
@@ -2158,6 +2160,9 @@ fieldset > small {
   color: var(--amber);
   border-radius: 9px;
 }
+.pin-reminder > span {
+  min-width: 0;
+}
 .pin-reminder strong,
 .pin-reminder small {
   display: block;
@@ -2171,7 +2176,7 @@ fieldset > small {
   text-align: center;
 }
 .gift-qr {
-  width: fit-content;
+  width: min(200px, 100%);
   margin: 0 auto 12px;
   padding: 8px;
   background: #fff;
@@ -2179,6 +2184,7 @@ fieldset > small {
 }
 .gift-qr canvas {
   display: block;
+  width: 100%;
   max-width: 100%;
   height: auto;
 }
@@ -3140,7 +3146,8 @@ fieldset > small {
     gap: 20px;
     overflow-x: clip;
   }
-  .hero-copy h1 {
+  .hero-copy h1,
+  .hero-copy .muted-headline {
     font-size: clamp(48px, 6vw, 64px);
   }
   .sidebar {
@@ -3235,7 +3242,8 @@ fieldset > small {
     gap: 60px;
     overflow: hidden;
   }
-  .hero-copy h1 {
+  .hero-copy h1,
+  .hero-copy .muted-headline {
     font-size: 47px;
   }
   .hero-copy > p {
@@ -3509,13 +3517,45 @@ fieldset > small {
     padding: 22px 15px;
   }
   .success-page {
-    margin-top: 10px;
+    max-width: 100%;
+    margin-top: 8px;
   }
   .success-page h1 {
-    font-size: 39px;
+    font-size: 34px;
+  }
+  .success-icon {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 12px;
+  }
+  .success-icon svg {
+    width: 21px;
+    height: 21px;
   }
   .ready-grid {
     grid-template-columns: 1fr;
+    gap: 12px;
+    margin: 20px 0 18px;
+  }
+  .share-card,
+  .qr-card {
+    padding: 16px;
+  }
+  .gift-qr {
+    width: min(184px, 100%);
+    margin-bottom: 10px;
+  }
+  .link-field button {
+    padding: 0 11px;
+    flex: none;
+  }
+  .success-page .button-row.center {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .success-page .button-row.center .button {
+    padding-inline: 12px;
+    font-size: 12px;
   }
   .filters {
     align-items: stretch;
@@ -3666,10 +3706,11 @@ html::-webkit-scrollbar-thumb:hover {
   backdrop-filter: blur(18px) saturate(140%);
   box-shadow: 0 12px 38px rgba(20, 25, 20, 0.1);
 }
-.hero-copy h1 {
+.hero-copy h1,
+.hero-copy .muted-headline {
   animation: reveal-up 0.7s cubic-bezier(0.2, 0.75, 0.25, 1) both;
 }
-.hero-copy h1:nth-of-type(2) {
+.hero-copy .muted-headline {
   animation-delay: 0.08s;
 }
 .hero-copy > p,

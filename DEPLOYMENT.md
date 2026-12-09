@@ -13,6 +13,12 @@ Before deploying, arrange:
 - A deployed and initialized Gifto escrow program on Solana Devnet.
 - A CoinGecko API key for live prices.
 - A Paystack account with transfers enabled if you want to test MoMo payouts.
+- A Fonbnk sandbox account/project (with `create-users` enabled) if you want
+  to test the primary Fonbnk MoMo off-ramp, plus a funded
+  `FONBNK_SENDER_WALLET_ADDRESS` (public Solana address holding at least the
+  quoted `SOLANA_USDC` amount).
+- A Jupiter API key only for mainnet SOL→USDC normalization (Devnet uses a
+  simulated pass-through).
 - A newly generated random `PIN_HASH_SECRET` with at least 32 characters.
 
 The database contains transfer, payout, recipient, and feedback records. Create
@@ -76,6 +82,15 @@ never prefix them with `VITE_`.
 | `PIN_HASH_SECRET`                | Random server-only PIN hashing secret, minimum 32 characters       |
 | `PAYSTACK_SECRET_KEY`            | Paystack test or live secret key; server only                      |
 | `PAYSTACK_BASE_URL`              | Optional; normally leave unset to use `https://api.paystack.co`    |
+| `PAYOUT_PROVIDER`                | `auto` (default) \| `fonbnk` \| `paystack` MoMo routing            |
+| `FONBNK_BASE_URL`                | Fonbnk host; sandbox is `https://sandbox-api.fonbnk.com`           |
+| `FONBNK_CLIENT_ID`               | Fonbnk sandbox/live client ID; server only                         |
+| `FONBNK_CLIENT_SECRET`           | Fonbnk signing secret; server only                                 |
+| `FONBNK_WEBHOOK_SECRET`          | Fonbnk webhook signature secret; server only                       |
+| `FONBNK_SENDER_WALLET_ADDRESS`   | Public Solana sender address funded with ≥ quoted `SOLANA_USDC`    |
+| `FONBNK_FALLBACK_TO_PAYSTACK`    | `true` (default) enables Paystack fallback on recoverable errors   |
+| `JUPITER_API_KEY`                | Jupiter Swap API v2 key for mainnet SOL→USDC (not needed on Devnet) |
+| `JUPITER_BASE_URL`               | Optional; default `https://api.jup.ag/swap/v2`                     |
 
 `SOLANA_USDC_MINT`, `SOLANA_PYTH_MINT`, and CoinGecko overrides are optional
 when the documented defaults are correct. Leave unsupported token mints unset.
@@ -99,7 +114,15 @@ and [single transfer guide](https://paystack.com/docs/v2/gh/disbursements/transf
 3. Set Paystack's webhook URL to
    `https://<your-vercel-domain>/api/paystack/webhook`. Keep status polling
    enabled; a webhook is needed for prompt asynchronous updates.
-4. Make sure a test transfer balance is available before trying MoMo payouts.
+4. If Fonbnk is enabled, set its webhook URL to
+   `https://<your-vercel-domain>/api/fonbnk/webhook`, fund
+   `FONBNK_SENDER_WALLET_ADDRESS` with at least the quoted `SOLANA_USDC`
+   amount (Fonbnk rejects underfunded senders at order creation), and verify
+   a sandbox order surfaces as `deposit_awaiting` on the Fonbnk dashboard.
+   Never set `PAYOUT_SIMULATE_ON_SANDBOX_FALLBACK` outside Devnet/sandbox:
+   `sandbox_simulated` completion creates no provider order and sends no
+   MoMo payment.
+5. Make sure a test transfer balance is available before trying MoMo payouts.
    The app makes Paystack transfers from its balance; it does not convert the
    Solana treasury assets to GHS.
 
@@ -134,3 +157,10 @@ settlement logic; production Paystack approval and liquidity; and a reviewed
 database, legal, compliance, monitoring, and incident-response plan. Successful
 Vercel deployment or Paystack test transfers do not establish production
 readiness.
+
+For the off-ramp specifically, also complete the mainnet cutover checklist in
+[README.md](./README.md#mainnet-cutover-checklist): live Fonbnk credentials and
+webhook with a funded `FONBNK_SENDER_WALLET_ADDRESS` and real USDC deposit
+submission/confirmation, mainnet Jupiter SOL→USDC configuration, Paystack
+Registered Business transfer readiness, and confirmation that
+`sandbox_simulated` fallback can never fire on mainnet.
