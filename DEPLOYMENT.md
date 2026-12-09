@@ -33,6 +33,20 @@ Do not upload `.env`, private keys, `anchor/target/`, `node_modules/`, `dist/`,
 temporary files, or Figma Make's generated tooling. `.env.example` is safe to
 share because its values are blank.
 
+> **Generated file — do not edit `api/index.js` by hand.** Vercel serves
+> `/api/*` from `api/index.js`, which is an esbuild bundle of
+> `server/index.ts` (entry: a re-export of the Express app). It does **not**
+> update when `server/` changes. After any `server/` change, regenerate it
+> and commit the result, otherwise the deployment silently runs stale code
+> (this previously shipped a Paystack-only, pre-Fonbnk bundle):
+>
+> ```sh
+> # api/index.ts (bundle entry, not deployed itself):
+> #   import app from "../server/index";
+> #   export default app;
+> npx esbuild api/index.ts --bundle --outfile=api/index.js --platform=node --format=esm --external:@prisma/client --external:@solana/kit --external:@solana/kit-plugin-rpc --external:@solana/kit-plugin-wallet --external:@solana/react --external:dotenv --external:express --external:qrcode.react --external:react --external:react-dom --external:react-router --external:zod --external:node:crypto --external:node:fs --external:node:path
+> ```
+
 ## 3. Create the Vercel project
 
 1. In Vercel, import `richkid2xi/Gifto`.
