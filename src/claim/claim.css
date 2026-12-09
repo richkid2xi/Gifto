@@ -36,8 +36,8 @@
   outline-offset: 2px;
 }
 .receiver-header {
-  width: min(1040px, calc(100% - 40px));
-  min-height: 76px;
+  width: min(1040px, calc(100% - 32px));
+  min-height: 54px;
   margin: 0 auto;
   display: flex;
   align-items: center;
@@ -76,7 +76,7 @@
   flex: 1;
   min-height: 0;
   margin: 0 auto;
-  padding: 20px 20px 32px;
+  padding: 10px 16px 16px;
   display: grid;
   place-items: center;
 }
@@ -85,38 +85,39 @@
 .gift-reveal,
 .processing-screen,
 .done-experience {
-  width: min(100%, 520px);
+  width: min(100%, 420px);
 }
 .claim-state-card {
-  min-height: min(480px, calc(100dvh - 240px));
-  padding: 40px 42px;
+  min-height: auto;
+  padding: 26px 24px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
   border: 1px solid var(--claim-line);
-  border-radius: 28px;
-  background: rgba(255, 255, 255, 0.93);
-  box-shadow: 0 20px 70px rgba(25, 48, 35, 0.09);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 16px 48px rgba(25, 48, 35, 0.08);
 }
 .claim-state-card h1,
 .form-heading h1,
 .processing-screen h1,
 .done-hero h1 {
   font:
-    400 38px/1.06 "DM Serif Display",
+    400 26px/1.1 "DM Serif Display",
     serif;
-  letter-spacing: -0.035em;
-  margin: 14px 0 10px;
+  letter-spacing: -0.03em;
+  margin: 10px 0 6px;
 }
 .claim-state-card > p,
 .form-heading > p,
 .processing-screen > p {
-  max-width: 390px;
+  max-width: 360px;
   color: var(--claim-muted);
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.5;
+  margin: 0;
 }
 .claim-kicker,
 .form-heading > span {
@@ -127,8 +128,8 @@
   text-transform: uppercase;
 }
 .claim-button {
-  min-height: 50px;
-  padding: 0 22px;
+  min-height: 44px;
+  padding: 0 18px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -164,16 +165,16 @@
   margin-top: 20px;
 }
 .gift-box-visual {
-  width: 132px;
-  height: 118px;
-  margin-bottom: 32px;
+  width: 88px;
+  height: 80px;
+  margin-bottom: 18px;
   display: grid;
   place-items: center;
   position: relative;
-  border-radius: 28px;
+  border-radius: 20px;
   background: linear-gradient(145deg, #214a3b, #11291f);
   color: var(--claim-lime);
-  box-shadow: 0 20px 40px rgba(21, 65, 47, 0.2);
+  box-shadow: 0 14px 28px rgba(21, 65, 47, 0.18);
 }
 .gift-box-visual::before {
   content: "";
@@ -206,9 +207,9 @@
   border-radius: 50% 50% 0 0;
 }
 .state-illustration {
-  width: 88px;
-  height: 88px;
-  margin-bottom: 18px;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 12px;
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -216,8 +217,8 @@
   color: var(--claim-green);
 }
 .state-illustration svg {
-  width: 34px;
-  height: 34px;
+  width: 26px;
+  height: 26px;
 }
 .claim-skeleton {
   gap: 18px;
@@ -252,8 +253,8 @@
 .otp-label {
   width: 100%;
   display: grid;
-  gap: 8px;
-  margin-top: 22px;
+  gap: 6px;
+  margin-top: 16px;
   text-align: left;
 }
 .otp-label > span {
@@ -262,17 +263,17 @@
 }
 .otp-label input {
   width: 100%;
-  height: 68px;
-  padding: 0 20px;
+  height: 54px;
+  padding: 0 16px;
   border: 1px solid var(--claim-line);
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--claim-surface);
   color: var(--claim-ink);
   text-align: center;
-  font-size: 26px;
+  font-size: 22px;
   font-weight: 800;
-  letter-spacing: 1.3em;
-  text-indent: 1.3em;
+  letter-spacing: 1.1em;
+  text-indent: 1.1em;
 }
 .otp-label input.shake {
   animation: pin-shake 0.35s ease;
@@ -306,17 +307,17 @@
   position: relative;
 }
 .receiver-gift-card {
-  width: min(100%, 500px);
-  min-height: 260px;
-  padding: 24px;
+  width: min(100%, 420px);
+  min-height: 205px;
+  padding: 20px;
   display: flex;
   flex-direction: column;
   position: relative;
   overflow: hidden;
-  border-radius: 24px;
+  border-radius: 20px;
   background: linear-gradient(145deg, #163c30, #1d5c48);
   color: white;
-  box-shadow: 0 18px 45px rgba(17, 62, 45, 0.18);
+  box-shadow: 0 14px 36px rgba(17, 62, 45, 0.16);
   isolation: isolate;
 }
 .receiver-gift-card::before {
@@ -419,7 +420,7 @@
   }
 }
 .revealed-amount {
-  padding: 30px 0 22px;
+  padding: 16px 0 14px;
   text-align: center;
 }
 .revealed-amount > span {
@@ -431,7 +432,7 @@
 .revealed-amount h1 {
   margin: 4px 0;
   font:
-    400 45px "DM Serif Display",
+    400 34px "DM Serif Display",
     serif;
   letter-spacing: -0.04em;
 }
@@ -480,30 +481,30 @@
 }
 
 .claim-form-card {
-  padding: 28px;
+  padding: 20px;
   border: 1px solid var(--claim-line);
-  border-radius: 26px;
-  background: rgba(255, 255, 255, 0.95);
-  box-shadow: 0 20px 70px rgba(25, 48, 35, 0.08);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 14px 40px rgba(25, 48, 35, 0.07);
 }
 .compact-gift {
-  padding-bottom: 20px;
+  padding-bottom: 12px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   border-bottom: 1px solid var(--claim-line);
 }
 .compact-gift > span {
-  width: 42px;
-  height: 42px;
+  width: 36px;
+  height: 36px;
   display: grid;
   place-items: center;
-  border-radius: 12px;
+  border-radius: 10px;
   background: #163b2f;
   color: var(--claim-lime);
 }
 .compact-gift svg {
-  width: 19px;
+  width: 17px;
 }
 .compact-gift small,
 .compact-gift strong {
@@ -516,13 +517,13 @@
   letter-spacing: 0.1em;
 }
 .compact-gift strong {
-  margin-top: 3px;
+  margin-top: 2px;
   font:
-    400 19px "DM Serif Display",
+    400 17px "DM Serif Display",
     serif;
 }
 .claim-stepper {
-  padding: 18px 0;
+  padding: 12px 0 8px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -531,7 +532,7 @@
   font-weight: 700;
 }
 .claim-stepper > div {
-  width: 90px;
+  width: 84px;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 5px;
@@ -545,16 +546,16 @@
   background: var(--claim-green);
 }
 .form-heading {
-  margin: 10px 0 28px;
+  margin: 4px 0 14px;
 }
 .form-heading h1 {
-  font-size: 32px;
-  margin-top: 8px;
+  font-size: 24px;
+  margin: 4px 0 4px;
 }
 .receiver-field {
   display: grid;
-  gap: 7px;
-  margin-bottom: 17px;
+  gap: 5px;
+  margin-bottom: 12px;
 }
 .receiver-field > span {
   font-size: 11px;
@@ -563,10 +564,10 @@
 .receiver-field input,
 .receiver-field select {
   width: 100%;
-  height: 50px;
-  padding: 0 13px;
+  height: 42px;
+  padding: 0 12px;
   border: 1px solid var(--claim-line);
-  border-radius: 11px;
+  border-radius: 10px;
   background: var(--claim-surface);
   color: var(--claim-ink);
   font-size: 14px;
@@ -601,7 +602,7 @@
 }
 
 .claim-actions {
-  padding-top: 22px;
+  padding-top: 14px;
   display: grid;
   grid-template-columns: 0.7fr 1.3fr;
   gap: 8px;
@@ -628,75 +629,61 @@
 }
 
 .recipient-summary {
-  padding: 12px 14px;
+  padding: 10px 12px;
   display: grid;
-  grid-template-columns: 36px 1fr auto;
+  grid-template-columns: 1fr auto;
   align-items: center;
   gap: 10px;
   border: 1px solid var(--claim-line);
-  border-radius: 12px;
+  border-radius: 11px;
 }
-.recipient-check-mark {
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: #e6f4eb;
-  color: var(--claim-green);
-}
-.recipient-check-mark svg {
-  width: 16px;
-}
-.recipient-summary small,
 .recipient-summary strong,
 .recipient-summary p {
   display: block;
   margin: 0;
 }
-.recipient-summary small {
-  color: var(--claim-muted);
-  font-size: 8px;
-  letter-spacing: 0.1em;
-}
 .recipient-summary strong {
-  margin-top: 3px;
-  font-size: 12px;
+  font-size: 13px;
+  color: var(--claim-ink);
 }
-.recipient-summary p {
+.recipient-summary p.recipient-reminder {
   margin-top: 3px;
   color: var(--claim-muted);
-  font-size: 9px;
+  font-size: 11px;
+  line-height: 1.35;
 }
 .recipient-summary > button {
-  min-height: 38px;
+  min-height: 32px;
+  padding: 0 6px;
   border: 0;
   background: transparent;
+  color: var(--claim-green);
   text-decoration: underline;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
+  cursor: pointer;
 }
 .claim-breakdown {
-  margin-top: 12px;
-  padding: 14px 16px;
+  margin-top: 10px;
+  padding: 11px 13px;
   display: grid;
-  gap: 10px;
-  border-radius: 12px;
+  gap: 7px;
+  border-radius: 11px;
   background: var(--claim-paper);
 }
 .claim-breakdown > span {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
-  font-size: 11px;
+  gap: 14px;
+  font-size: 12px;
 }
 .claim-breakdown label {
   color: var(--claim-muted);
 }
 .claim-breakdown label button {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   padding: 0;
   border: 1px solid var(--claim-line);
   border-radius: 50%;
@@ -705,17 +692,23 @@
   font-size: 9px;
 }
 .claim-breakdown .claim-net {
-  padding-top: 12px;
+  padding-top: 8px;
+  margin-top: 2px;
   border-top: 1px solid var(--claim-line);
-  align-items: end;
+  align-items: baseline;
+}
+.claim-breakdown .claim-net label {
+  color: var(--claim-ink);
+  font-weight: 700;
 }
 .claim-breakdown .claim-net strong {
   font:
-    400 26px "DM Serif Display",
+    400 22px "DM Serif Display",
     serif;
+  color: var(--claim-ink);
 }
 .coingecko-attribution {
-  margin-top: 8px;
+  margin-top: 6px;
   text-align: center;
 }
 .coingecko-attribution a {
@@ -732,9 +725,9 @@
 .rate-chip,
 .refresh-quote {
   width: fit-content;
-  min-height: 38px;
-  margin: 14px auto;
-  padding: 0 13px;
+  min-height: 30px;
+  margin: 10px auto;
+  padding: 0 11px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -749,7 +742,7 @@
   width: 14px;
 }
 .consent-row {
-  margin: 18px 0 14px;
+  margin: 10px 0 12px;
   display: grid;
   grid-template-columns: 21px 1fr;
   align-items: start;
@@ -787,11 +780,16 @@
 
 .processing-screen {
   text-align: center;
+  padding: 22px 20px;
+  border: 1px solid var(--claim-line);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 16px 48px rgba(25, 48, 35, 0.08);
 }
 .calm-progress {
-  width: 88px;
-  height: 88px;
-  margin: 0 auto 20px;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 12px;
   display: grid;
   place-items: center;
   position: relative;
@@ -800,12 +798,12 @@
   color: var(--claim-green);
 }
 .calm-progress > svg {
-  width: 36px;
-  height: 36px;
+  width: 26px;
+  height: 26px;
 }
 .calm-progress > i {
   position: absolute;
-  inset: -7px;
+  inset: -5px;
   border: 2px solid transparent;
   border-top-color: var(--claim-green);
   border-radius: 50%;
@@ -817,16 +815,16 @@
   }
 }
 .processing-steps {
-  max-width: 420px;
-  margin: 28px auto 0;
+  max-width: 100%;
+  margin: 16px auto 0;
   text-align: left;
 }
 .processing-steps > div {
-  min-height: 56px;
+  min-height: 46px;
   display: grid;
-  grid-template-columns: 34px 1fr auto;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
   align-items: start;
-  gap: 12px;
+  gap: 10px;
   position: relative;
 }
 .processing-steps > div::after {
@@ -954,7 +952,7 @@
   width: 12px;
 }
 .receipt-title {
-  padding: 22px 0;
+  padding: 14px 0;
   text-align: center;
 }
 .receipt-title small {
@@ -965,9 +963,9 @@
 }
 .receipt-title strong {
   display: block;
-  margin-top: 5px;
+  margin-top: 4px;
   font:
-    400 42px "DM Serif Display",
+    400 32px "DM Serif Display",
     serif;
 }
 .receipt-details {
@@ -976,12 +974,12 @@
   gap: 1px;
   overflow: hidden;
   border: 1px solid var(--claim-line);
-  border-radius: 13px;
+  border-radius: 12px;
   background: var(--claim-line);
 }
 .receipt-details > span {
-  min-height: 64px;
-  padding: 12px;
+  min-height: 50px;
+  padding: 9px 10px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -1355,29 +1353,37 @@
     padding-bottom: env(safe-area-inset-bottom);
   }
   .receiver-header {
-    width: calc(100% - 28px);
-    min-height: 64px;
+    width: calc(100% - 24px);
+    min-height: 52px;
   }
   .receiver-header > span {
     font-size: 9px;
   }
   .receiver-content {
-    padding: 18px 12px 34px;
+    padding: 8px 12px 24px;
     align-items: start;
   }
   .claim-state-card {
-    min-height: min(480px, calc(100dvh - 200px));
-    padding: 34px 20px;
-    border-radius: 22px;
+    min-height: auto;
+    padding: 24px 18px;
+    border-radius: 20px;
   }
   .claim-state-card h1,
   .processing-screen h1,
   .done-hero h1 {
-    font-size: 33px;
+    font-size: 24px;
   }
   .gift-box-visual {
-    width: 112px;
-    height: 102px;
+    width: 80px;
+    height: 72px;
+  }
+  .processing-screen {
+    padding: 20px 16px;
+    border-radius: 18px;
+  }
+  .processing-steps > div {
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    gap: 8px;
   }
   .gift-reveal {
     min-height: auto;
@@ -1394,11 +1400,11 @@
     font-size: 16px;
   }
   .claim-form-card {
-    padding: 20px 16px;
-    border-radius: 20px;
+    padding: 18px 16px;
+    border-radius: 18px;
   }
   .form-heading h1 {
-    font-size: 29px;
+    font-size: 22px;
   }
   .claim-footer {
     width: calc(100% - 28px);

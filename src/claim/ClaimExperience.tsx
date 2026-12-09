@@ -765,47 +765,35 @@ function ConfirmClaim({
         <p>Check the amount and where it is going.</p>
       </div>
       <div className="recipient-summary">
-        <span className="recipient-check-mark">
-          <ShieldCheck />
-        </span>
         <div>
-          <small>RECIPIENT DETAILS</small>
-          <strong>{flow.details.accountName || "Name not verified"}</strong>
-          <p>
+          <strong>
             {networkDetails[flow.details.network].label} · {maskPhone(flow.details.phone)}
-          </p>
+          </strong>
+          <p className="recipient-reminder">Double-check this number before sending.</p>
         </div>
         <button onClick={() => navigate(`/claim/${gift.id}/receive${window.location.search}`)}>
           Edit
         </button>
       </div>
-      {!flow.details.accountName && (
-        <div className="inline-warning" role="note">
-          Please double-check the recipient’s MoMo number and network before confirming.
-        </div>
-      )}
       <div className="claim-breakdown">
         <span>
+          <label>Gift amount</label>
+          <strong>{money(quote.gross)}</strong>
+        </span>
+        <span>
           <label>
-            Gifto fee ({feePercent()}) {quote.feesDeductedFromGift ? "" : "· paid by sender"}{" "}
+            Fees ({feePercent()}){quote.feesDeductedFromGift ? "" : " · paid by sender"}{" "}
             <button aria-label="About this fee" onClick={() => setFeeInfo(true)}>
               i
             </button>
           </label>
           <strong>
             {quote.feesDeductedFromGift ? "− " : ""}
-            {money(quote.fee)}
-          </strong>
-        </span>
-        <span>
-          <label>Delivery {quote.feesDeductedFromGift ? "" : "· paid by sender"}</label>
-          <strong>
-            {quote.feesDeductedFromGift ? "− " : ""}
-            {money(quote.deliveryCost)}
+            {money(quote.fee + quote.deliveryCost)}
           </strong>
         </span>
         <span className="claim-net">
-          <label>You receive</label>
+          <label>Receiver gets</label>
           <strong>{money(quote.net)}</strong>
         </span>
       </div>

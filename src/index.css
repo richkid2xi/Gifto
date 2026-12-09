@@ -1517,38 +1517,55 @@ button.activity-row > svg {
 .table-head,
 .gift-row {
   display: grid;
-  grid-template-columns: 1.5fr 0.9fr 0.75fr 0.75fr 58px;
+  grid-template-columns: 1.4fr 1fr 0.75fr 0.75fr 36px;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+  padding: 0 10px;
 }
 .table-head {
   min-height: 32px;
   color: var(--muted);
   font-size: 9px;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
 }
 .gift-row {
   width: 100%;
-  min-height: 58px;
+  min-height: 56px;
+  padding: 10px;
   background: transparent;
   color: var(--ink);
   border: 0;
   border-top: 1px solid var(--line);
+  border-radius: 8px;
   text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+.gift-row:hover {
+  background: color-mix(in srgb, var(--paper) 70%, transparent);
 }
 .recipient {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
+}
+.recipient > span {
+  min-width: 0;
 }
 .recipient .avatar {
   background: var(--paper);
+  flex-shrink: 0;
 }
 .recipient strong,
 .recipient small {
   display: block;
   font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .recipient small {
   color: var(--muted);
@@ -2101,10 +2118,11 @@ fieldset > small {
 }
 .share-card,
 .qr-card {
+  min-width: 0;
   border: 1px solid var(--line);
   background: var(--surface);
   border-radius: var(--r-md);
-  padding: 18px;
+  padding: 20px;
 }
 .share-card > label {
   font-size: 9px;
@@ -2153,8 +2171,9 @@ fieldset > small {
 .pin-reminder {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
-  margin-top: 16px;
+  margin-top: 14px;
   padding: 12px;
   background: var(--amber-soft);
   color: var(--amber);
@@ -2162,6 +2181,23 @@ fieldset > small {
 }
 .pin-reminder > span {
   min-width: 0;
+  flex: 1;
+}
+.pin-reminder > button {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+.pin-reminder > button svg {
+  width: 14px;
+  height: 14px;
 }
 .pin-reminder strong,
 .pin-reminder small {
@@ -2176,17 +2212,22 @@ fieldset > small {
   text-align: center;
 }
 .gift-qr {
-  width: min(200px, 100%);
-  margin: 0 auto 12px;
-  padding: 8px;
+  width: 196px;
+  max-width: 100%;
+  margin: 0 auto 14px;
+  padding: 12px;
   background: #fff;
-  border-radius: 9px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .gift-qr canvas {
   display: block;
-  width: 100%;
-  max-width: 100%;
-  height: auto;
+  width: 100% !important;
+  max-width: 172px;
+  height: auto !important;
 }
 .qr-card strong,
 .qr-card small {
@@ -3500,7 +3541,10 @@ fieldset > small {
     min-height: 67px;
   }
   .big-input {
-    height: 76px;
+    height: 60px;
+  }
+  .big-input small {
+    display: none;
   }
   .choice-grid,
   .review-grid {
@@ -4450,18 +4494,118 @@ html::-webkit-scrollbar-thumb:hover {
 .send-flow {
   width: 100%;
 }
+.send-card {
+  width: 100%;
+  padding: 22px 26px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+}
+.send-card-head {
+  margin-bottom: 14px;
+}
+.send-card-head h1 {
+  font:
+    400 28px/1.08 "DM Serif Display",
+    serif;
+  margin: 6px 0 4px;
+}
+.send-card-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
 .stepper {
-  width: min(1040px, 100%);
+  width: 100%;
+  margin: 0 0 18px;
 }
 .form-panel {
-  width: min(1040px, 100%);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.form-panel .field-label {
+  margin-bottom: 8px;
+}
+.form-panel .token-picker {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 14px;
+  gap: 10px;
+}
+.form-panel .token-picker button,
+.form-panel .token-picker .token-picker-card {
+  min-height: 56px;
+  padding: 8px 12px;
+  gap: 10px;
+}
+.form-panel .big-input {
+  height: 52px;
+  margin-bottom: 14px;
+}
+.form-panel .big-input input {
+  font-size: 26px;
 }
 .form-panel .field-grid {
-  grid-template-columns: 0.72fr 1.28fr;
+  grid-template-columns: 0.78fr 1.22fr;
+  gap: 12px;
+}
+.form-panel .field-grid input,
+.form-panel .field-grid textarea {
+  padding: 10px 12px;
 }
 .form-panel .field-grid textarea {
-  min-height: 48px;
-  height: 48px;
+  min-height: 42px;
+  height: 42px;
+}
+.form-panel .send-summary {
+  margin-top: 12px;
+  padding: 10px 14px;
+}
+.form-panel .setting-row {
+  padding: 12px 14px;
+}
+.form-panel .pin-preview {
+  margin-top: 10px;
+  padding: 10px 14px;
+}
+.form-panel fieldset {
+  margin: 12px 0;
+}
+.form-panel fieldset legend {
+  margin-bottom: 8px;
+}
+.form-panel .choice-grid {
+  gap: 10px;
+}
+.form-panel .choice-grid button {
+  padding: 12px 14px;
+}
+.form-panel .quote-card {
+  padding: 16px 18px;
+}
+.form-panel .receipt-lines {
+  margin-top: 12px;
+  gap: 8px;
+}
+.form-panel .review-grid {
+  margin-top: 10px;
+  gap: 10px;
+}
+.form-panel .verdict,
+.form-panel .tip {
+  padding: 10px 14px;
+}
+.form-panel .timing-hint {
+  margin-top: 10px;
+  padding: 10px 14px;
+}
+.form-panel .form-actions {
+  margin-top: 14px;
+  padding-top: 12px;
 }
 
 .side-profile-wrap {
@@ -4619,11 +4763,21 @@ html::-webkit-scrollbar-thumb:hover {
     grid-template-columns: 1fr;
     gap: 2px;
   }
+  .send-flow {
+    min-height: auto;
+  }
+  .send-card {
+    padding: 16px 14px;
+    border-radius: 18px;
+  }
+  .form-panel .token-picker {
+    grid-template-columns: 1fr;
+  }
   .form-panel .field-grid {
     grid-template-columns: 1fr;
   }
   .form-panel .field-grid textarea {
-    min-height: 90px;
+    min-height: 68px;
     height: auto;
   }
   .pin-preview {

@@ -1810,7 +1810,7 @@ function LiveTransferRows({ rows, go }: { rows: LiveWalletTransfer[]; go: (to: s
             <i className="avatar">G</i>
             <span>
               <strong>Gift transfer</strong>
-              <small>{transfer.id}</small>
+              <small>{`${transfer.id.slice(0, 8)}…${transfer.id.slice(-4)}`}</small>
             </span>
           </span>
           <Money
@@ -2312,11 +2312,17 @@ function SendLayout({
   children: ReactNode;
 }) {
   return (
-    <>
-      <PageHeading eyebrow={`CREATE A GIFT · STEP ${step} OF 3`} title={title} text={text} />
-      <Stepper current={step} />
-      <div className="form-panel">{children}</div>
-    </>
+    <div className="send-flow">
+      <div className="send-card">
+        <div className="send-card-head">
+          <span className="eyebrow">{`CREATE A GIFT · STEP ${step} OF 3`}</span>
+          <h1>{title}</h1>
+          <p>{text}</p>
+        </div>
+        <Stepper current={step} />
+        <div className="form-panel">{children}</div>
+      </div>
+    </div>
   );
 }
 
