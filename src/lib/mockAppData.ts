@@ -43,7 +43,7 @@ export const mockProfile = {
 
 export const mockWalletAddress = "7xK4mN6r8sP2uV9wQ1eY5aC3dF2q9";
 export const mockExchangeRate = 11.8;
-export const mockServiceFeeRate = 0.025;
+export const mockServiceFeeRate = 0.02;
 export const mockDeliveryFeeRate = 0.02;
 export const mockNetworkReserveSol = 0.84;
 export const mockExpiryOptions = ["24 hours", "3 days", "7 days"];

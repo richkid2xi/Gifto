@@ -74,8 +74,9 @@
 .receiver-content {
   width: min(100%, 1100px);
   flex: 1;
+  min-height: 0;
   margin: 0 auto;
-  padding: 28px 20px 48px;
+  padding: 20px 20px 32px;
   display: grid;
   place-items: center;
 }
@@ -87,8 +88,8 @@
   width: min(100%, 520px);
 }
 .claim-state-card {
-  min-height: 480px;
-  padding: 48px 42px;
+  min-height: min(480px, calc(100dvh - 240px));
+  padding: 40px 42px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -298,7 +299,7 @@
 }
 
 .gift-reveal {
-  min-height: 680px;
+  min-height: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -306,37 +307,37 @@
 }
 .receiver-gift-card {
   width: min(100%, 500px);
-  min-height: 295px;
-  padding: 26px;
+  min-height: 260px;
+  padding: 24px;
   display: flex;
   flex-direction: column;
   position: relative;
   overflow: hidden;
-  border-radius: 26px;
-  background: linear-gradient(135deg, #143c30 0%, #206f51 58%, #b9e967 160%);
+  border-radius: 24px;
+  background: linear-gradient(145deg, #163c30, #1d5c48);
   color: white;
-  box-shadow: 0 26px 65px rgba(17, 62, 45, 0.24);
+  box-shadow: 0 18px 45px rgba(17, 62, 45, 0.18);
   isolation: isolate;
 }
 .receiver-gift-card::before {
   content: "";
   position: absolute;
-  width: 310px;
-  height: 310px;
-  right: -180px;
-  top: -190px;
-  border: 42px solid rgba(201, 243, 106, 0.17);
+  width: 220px;
+  height: 220px;
+  right: -140px;
+  top: -150px;
+  border: 28px solid rgba(201, 243, 106, 0.08);
   border-radius: 50%;
   z-index: -1;
 }
 .receiver-gift-card::after {
   content: "";
   position: absolute;
-  width: 190px;
-  height: 190px;
-  left: -135px;
-  bottom: -120px;
-  border: 25px solid rgba(255, 255, 255, 0.08);
+  width: 140px;
+  height: 140px;
+  left: -100px;
+  bottom: -90px;
+  border: 18px solid rgba(255, 255, 255, 0.05);
   border-radius: 50%;
   z-index: -1;
 }
@@ -376,17 +377,17 @@
 .gift-card-copy h2 {
   margin: 6px 0;
   font:
-    400 48px "DM Serif Display",
+    400 42px "DM Serif Display",
     serif;
   letter-spacing: -0.03em;
 }
 .gift-card-copy p {
-  max-width: 350px;
-  margin: 14px 0 0;
+  max-width: 340px;
+  margin: 12px 0 0;
   font:
-    italic 18px/1.4 "DM Serif Display",
+    italic 16px/1.45 "DM Serif Display",
     serif;
-  color: rgba(255, 255, 255, 0.88);
+  color: rgba(255, 255, 255, 0.85);
 }
 .gift-card-bottom {
   padding-top: 18px;
@@ -550,62 +551,6 @@
   font-size: 32px;
   margin-top: 8px;
 }
-.network-selector {
-  padding: 0;
-  margin: 0 0 22px;
-  border: 0;
-}
-.network-selector legend {
-  margin-bottom: 9px;
-  color: var(--claim-ink);
-  font-size: 11px;
-  font-weight: 700;
-}
-.network-selector > div {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 7px;
-}
-.network-selector label {
-  min-height: 78px;
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  position: relative;
-  border: 1px solid var(--claim-line);
-  border-radius: 12px;
-  cursor: pointer;
-  font-size: 10px;
-  font-weight: 700;
-}
-.network-selector label.selected {
-  border: 2px solid var(--claim-ink);
-  padding: 9px;
-  background: #f8faf6;
-}
-.network-selector input {
-  position: absolute;
-  opacity: 0;
-}
-.network-selector label > i {
-  width: 19px;
-  height: 19px;
-  border-radius: 50%;
-}
-.network-selector label > svg {
-  display: none;
-  position: absolute;
-  top: 7px;
-  right: 7px;
-  width: 13px;
-  color: var(--claim-green);
-}
-.network-selector label.selected > svg {
-  display: block;
-}
 .receiver-field {
   display: grid;
   gap: 7px;
@@ -615,7 +560,8 @@
   font-size: 11px;
   font-weight: 700;
 }
-.receiver-field input {
+.receiver-field input,
+.receiver-field select {
   width: 100%;
   height: 50px;
   padding: 0 13px;
@@ -624,6 +570,16 @@
   background: var(--claim-surface);
   color: var(--claim-ink);
   font-size: 14px;
+}
+.receiver-field select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23667068' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px;
+  cursor: pointer;
 }
 .receiver-field small {
   min-height: 15px;
@@ -672,7 +628,7 @@
 }
 
 .recipient-summary {
-  padding: 14px;
+  padding: 12px 14px;
   display: grid;
   grid-template-columns: 36px 1fr auto;
   align-items: center;
@@ -721,11 +677,11 @@
   font-weight: 700;
 }
 .claim-breakdown {
-  margin-top: 14px;
-  padding: 18px;
+  margin-top: 12px;
+  padding: 14px 16px;
   display: grid;
-  gap: 13px;
-  border-radius: 14px;
+  gap: 10px;
+  border-radius: 12px;
   background: var(--claim-paper);
 }
 .claim-breakdown > span {
@@ -749,13 +705,13 @@
   font-size: 9px;
 }
 .claim-breakdown .claim-net {
-  padding-top: 15px;
+  padding-top: 12px;
   border-top: 1px solid var(--claim-line);
   align-items: end;
 }
 .claim-breakdown .claim-net strong {
   font:
-    400 29px "DM Serif Display",
+    400 26px "DM Serif Display",
     serif;
 }
 .coingecko-attribution {
@@ -833,9 +789,9 @@
   text-align: center;
 }
 .calm-progress {
-  width: 105px;
-  height: 105px;
-  margin: 0 auto 28px;
+  width: 88px;
+  height: 88px;
+  margin: 0 auto 20px;
   display: grid;
   place-items: center;
   position: relative;
@@ -861,12 +817,12 @@
   }
 }
 .processing-steps {
-  max-width: 430px;
-  margin: 40px auto 0;
+  max-width: 420px;
+  margin: 28px auto 0;
   text-align: left;
 }
 .processing-steps > div {
-  min-height: 72px;
+  min-height: 56px;
   display: grid;
   grid-template-columns: 34px 1fr auto;
   align-items: start;
@@ -937,13 +893,13 @@
   width: min(100%, 720px);
 }
 .done-hero {
-  padding: 30px 0 32px;
+  padding: 24px 0 24px;
   text-align: center;
 }
 .success-check {
-  width: 72px;
-  height: 72px;
-  margin: 0 auto 20px;
+  width: 60px;
+  height: 60px;
+  margin: 0 auto 14px;
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -970,7 +926,7 @@
   font-size: 12px;
 }
 .receiver-receipt {
-  padding: 26px;
+  padding: 22px;
   border: 1px solid var(--claim-line);
   border-radius: 24px;
   background: var(--claim-surface);
@@ -980,7 +936,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: 20px;
+  padding-bottom: 16px;
   border-bottom: 1px solid var(--claim-line);
 }
 .paid-chip {
@@ -998,7 +954,7 @@
   width: 12px;
 }
 .receipt-title {
-  padding: 30px 0;
+  padding: 22px 0;
   text-align: center;
 }
 .receipt-title small {
@@ -1053,8 +1009,8 @@
   margin-top: 16px;
 }
 .thanks-card {
-  margin-top: 18px;
-  padding: 26px;
+  margin-top: 16px;
+  padding: 22px;
   border: 1px solid var(--claim-line);
   border-radius: 22px;
   background: var(--claim-surface);
@@ -1107,14 +1063,14 @@
   align-items: center;
 }
 .next-grid {
-  margin-top: 18px;
+  margin-top: 16px;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
 .next-grid > * {
-  min-height: 180px;
-  padding: 20px;
+  min-height: 150px;
+  padding: 18px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1410,7 +1366,7 @@
     align-items: start;
   }
   .claim-state-card {
-    min-height: min(520px, calc(100dvh - 180px));
+    min-height: min(480px, calc(100dvh - 200px));
     padding: 34px 20px;
     border-radius: 22px;
   }
@@ -1427,12 +1383,12 @@
     min-height: auto;
   }
   .receiver-gift-card {
-    min-height: 270px;
-    padding: 21px;
-    border-radius: 22px;
+    min-height: 240px;
+    padding: 20px;
+    border-radius: 20px;
   }
   .gift-card-copy h2 {
-    font-size: 42px;
+    font-size: 38px;
   }
   .gift-card-copy p {
     font-size: 16px;
@@ -1443,11 +1399,6 @@
   }
   .form-heading h1 {
     font-size: 29px;
-  }
-  .network-selector label {
-    min-height: 76px;
-    padding-inline: 5px;
-    text-align: center;
   }
   .claim-footer {
     width: calc(100% - 28px);
@@ -1498,6 +1449,32 @@
   .demo-controls {
     right: 10px;
     bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  /* Mobile safeguards: 16px inputs prevent iOS auto-zoom; long
+     references/numbers wrap instead of overflowing the card. */
+  .receiver-field input,
+  .receiver-field select,
+  .otp-label input,
+  .thanks-card textarea {
+    font-size: 16px;
+  }
+  .claim-state-card,
+  .claim-form-card,
+  .gift-reveal,
+  .processing-screen,
+  .done-experience,
+  .receiver-gift-card,
+  .receiver-receipt {
+    max-width: 100%;
+  }
+  .gift-reference,
+  .receipt-details strong,
+  .recipient-summary strong,
+  .recipient-summary p {
+    overflow-wrap: anywhere;
+  }
+  .claim-actions {
+    grid-template-columns: 0.8fr 1.2fr;
   }
 }
 

@@ -47,10 +47,27 @@ export interface PayoutDetails {
 
 export type PayoutState = "idle" | "securing" | "preparing" | "sending" | "paid" | "failed";
 
+export interface FonbnkOrderSummary {
+  orderId: string;
+  status: string;
+  depositCurrencyCode?: string;
+  depositAmount?: number;
+  payoutCurrencyCode?: string;
+  payoutAmount?: number;
+  expiresAt?: string;
+  depositInstructions?: {
+    recipientWalletAddress?: string;
+    senderWalletAddress?: string;
+    amountToSend?: number;
+    instructionsText?: string;
+  };
+}
+
 export interface PayoutStatus {
   state: PayoutState;
   transactionReference?: string;
   paidAt?: string;
+  fonbnkOrder?: FonbnkOrderSummary;
 }
 
 export class ClaimApiError extends Error {

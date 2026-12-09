@@ -63,6 +63,21 @@ Sender                                   Recipient
 - **`PAYOUT_PROVIDER=fonbnk`**: forces Fonbnk as the primary payout provider. If Fonbnk returns a recoverable error (unconfigured/unavailable/route error) and `FONBNK_FALLBACK_TO_PAYSTACK=true`, Paystack is used as automatic fallback.
 - **`PAYOUT_PROVIDER=paystack`**: forces Paystack as the primary payout provider.
 
+### Payout Calculation: Flat 2% Fee, Whole Cedis
+
+- Gifto deducts a **flat 2% service fee** (`FEE_RATE = 0.02` in
+  `src/lib/claim/constants.ts`, surfaced in the UI via `feePercent()`), so
+  `net = gross − (gross × 0.02)`.
+- Ghana Mobile Money payouts through Fonbnk are **whole cedis only**
+  (Fonbnk GHS currency: `step: 1`, `supportsDecimals: false`). The server
+  therefore rounds the net amount with `Math.round` **before** storing the
+  payout, requesting a Fonbnk quote, or creating a Fonbnk order; the claim UI
+  applies the same whole-GHS rounding on the done/receipt screens.
+- Fonbnk quote limits are validated on the **rounded** amount:
+  `validateGhanaMomoQuote` (`server/fonbnk.ts`) requires 10–5,976 GHS after
+  rounding. Fractional amounts produced by the 2% deduction (e.g. GH¢49.00
+  from a GH¢50 gift) are a normal, supported case, not an error.
+
 ### Data Flow
 
 1. **Quote**: Sender enters gift amount in GH¢ → `createLiveQuote` calls CoinGecko
@@ -81,16 +96,90 @@ Sender                                   Recipient
 
 ## Known Limitations & Current Workarounds
 
-- **Fonbnk sandbox order creation** (`POST /api/v2/order`) currently requires
-  programmatic user/merchant account setup (`create-users` / `POST /api/v2/merchants`)
-  from Fonbnk support. Until those permissions are enabled, `createFonbnkOrder`
-  may return `403` (User email is required) and the system automatically falls
-  back to Paystack when `FONBNK_FALLBACK_TO_PAYSTACK=true`. **Live quotes**
-  (`POST /api/v2/quote`) and Devnet Jupiter pass-through are exercised and work
-  during local/Devnet testing.
-- **Jupiter Swap API v2** aggregates Mainnet liquidity. When
-  `SOLANA_CLUSTER=devnet`, a simulated 1:1 Devnet pass-through is used so
-  local/Devnet testing never breaks on Mainnet liquidity requirements.
+- **Fonbnk orders** (`POST /api/v2/order`) use the nested deposit/payout
+  payload with `quoteId`, `userEmail`, `userCountryIsoCode`, `userIp`, and
+  `fieldsToCreateOrder` (`phoneNumber`, `carrierCode`,
+  `blockchainWalletAddress`). Solana USDC deposits use currency code
+  `SOLANA_USDC`; Ghana MoMo carriers are `gh_mtn`, `gh_vodafone`, and
+  `gh_airtel_tigo`. Order creation is verified against the Fonbnk sandbox
+  (project `6b17f6be460eb0a3ec5be520`, with the Fonbnk `create-users`
+  capability enabled on that sandbox project):
+  - **Sender wallet & balance requirement:** Fonbnk requires a
+    `blockchainWalletAddress` and balance-checks it at order creation even in
+    sandbox. The server sends `FONBNK_SENDER_WALLET_ADDRESS` when set,
+    otherwise it falls back to the gift sender's wallet
+    (`transfer.senderWallet`). Missing wallet → `WALLET_ADDRESS_REQUIRED`;
+    insufficient USDC → `INSUFFICIENT_SENDER_WALLET_BALANCE` (observed: a
+    49 GHS payout needs a 4.011173 `SOLANA_USDC` deposit at a 12.53 rate, so
+    fund the sender wallet above the quoted deposit amount); a second order
+    on a wallet with an open order → `SENDER_WALLET_HAS_OPEN_ORDER`.
+    `FONBNK_SENDER_WALLET_ADDRESS` is a **public address only** — never put a
+    seed phrase or private key in `.env`; the server only sends the address.
+  - Crypto deposits stay in `deposit_awaiting` until confirmed via
+    `POST /api/v2/order/confirm` with a `blockchainTransactionHash`. On the
+    sandbox host the server sends forced `deposit_success`/`payout_success`
+    flows and confirms with `FONBNK_SANDBOX_TRANSACTION_HASH` (or a generated
+    deterministic sandbox hash); on mainnet a real USDC transfer to the
+    order's deposit address must be submitted and confirmed before Fonbnk
+    releases the MoMo payout (see the mainnet checklist below).
+  - **Order tracking:** the payout's `providerReference` stores the Fonbnk
+    `orderId` and `orderParams` is the payout idempotency key. Orders are
+    tracked through `deposit_awaiting` / `deposit_validating` /
+    `payout_pending` → `payout_successful`, by API polling
+    (`GET /api/v2/order?orderParams=…`), the Fonbnk webhook
+    (`POST /api/fonbnk/webhook`), and the `fonbnkOrder` summary returned on
+    payout responses. `deposit_expired` (and `deposit_invalid`) map to
+    payout `FAILED` — an expired deposit window never releases MoMo funds.
+  - When `FONBNK_FALLBACK_TO_PAYSTACK=true`, recoverable Fonbnk errors
+    (unconfigured, unavailable, route errors such as the balance check above)
+    fall back to Paystack; order-creation errors are logged with their
+    Fonbnk code before falling back.
+- **`deposit_awaiting` vs `sandbox_simulated`:** these are different states and
+  must not be conflated.
+  - `deposit_awaiting` is a **real Fonbnk order** awaiting its `SOLANA_USDC`
+    deposit. The order is created for one specific transfer
+    (`orderParams` = payout idempotency key `gifto-<transferId>-<attempt>`,
+    stored as the payout's `providerReference` = Fonbnk `orderId`), and the
+    payout stays `PROCESSING` (claim UI: "sending") — it is **not** settled
+    and no MoMo money has moved. The server records the expected deposit
+    (currency `SOLANA_USDC`, amount, and the deposit wallet address from
+    Fonbnk's `transferInstructions`) in the transfer's status-event history
+    and returns it on payout responses as `fonbnkOrder` (`orderId`, `status`,
+    `depositCurrencyCode`, `depositAmount`, `payoutCurrencyCode`,
+    `payoutAmount`, `depositInstructions`, `expiresAt`), so separate test
+    orders (e.g. a GHS 20.00 quote vs a GH¢49.00 net claim) are always
+    traceable to their own transfer. The MoMo payout is released only after
+    the USDC deposit validates (`deposit_successful` → `payout_pending` →
+    `payout_successful`); `deposit_invalid`/`deposit_expired` map to `FAILED`.
+  - `sandbox_simulated` is a **Devnet/sandbox-only completion marker** used
+    when live order/fallback execution isn't completed locally — Fonbnk
+    and/or Paystack are unavailable or reject locally while
+    `SOLANA_NETWORK=devnet`, `SOLANA_CLUSTER=devnet`, or
+    `PAYOUT_SIMULATE_ON_SANDBOX_FALLBACK=true`: the payout is marked
+    `COMPLETED` with `provider=sandbox_simulated` and a
+    `sandbox_simulated_<idempotencyKey>` reference so the claim flow can be
+    tested end to end. **No Fonbnk order is created and no real MoMo payment
+    occurs** in this state, even though the claim UI shows a completed
+    receipt. This is a local-testing dead end, not a provider success, and
+    must **never** be enabled on mainnet (the server logs a warning saying
+    no order/payment was created when it fires).
+- **Jupiter SOL → USDC normalization** (`server/jupiter.ts`,
+  `swapSolToUsdc`): when the gift asset is SOL, the payout path normalizes
+  the amount before the Fonbnk quote.
+  - **Devnet/testing:** when `SOLANA_CLUSTER=devnet` or
+    `SOLANA_NETWORK=devnet` (or no `JUPITER_API_KEY` is set), a simulated
+    1:1 atomic pass-through is used (`simulated=true`) so local/Devnet
+    testing never breaks on Mainnet liquidity requirements. No Jupiter API
+    call is made; this is unrelated to the `sandbox_simulated` payout
+    marker above.
+  - **Mainnet configuration:** with non-Devnet config and `JUPITER_API_KEY`
+    set, the server calls Jupiter Swap API v2 `GET /order`
+    (SOL mint → USDC mint, `slippageBps=50`) and `POST /execute` against
+    `JUPITER_BASE_URL` (default `https://api.jup.ag/swap/v2`, authenticated
+    with `x-api-key`). Quote/execute handling and error mapping are covered
+    by `npm run test:jupiter`; swap failures are logged and do not by
+    themselves block the GHS payout path, which still quotes from the
+    stored GHS amount.
 - **No production deployment** should be assumed from a successful local build.
 - **Anchor compilation/deployment** must be independently completed and verified
   with the configured program ID, authority, and treasury.
@@ -179,6 +268,11 @@ the last-known prices with a banner rather than breaking the entire quote flow.
 | `FONBNK_CLIENT_SECRET`                        | Fonbnk quote/order                    | Base64‑decoded to sign HMAC requests. Provided by Fonbnk support after sandbox program setup.                                                                                                 |
 | `FONBNK_WEBHOOK_SECRET`                       | Fonbnk webhook verification           | Base64‑encoded secret for `x-fonbnk-signature` HMAC verification.                                                                                                                                                          |
 | `FONBNK_FALLBACK_TO_PAYSTACK`                 | Fonbnk → Paystack fallback            | `true` (default) or `false`. When `true`, automatic Paystack fallback occurs on recoverable Fonbnk errors.                                                                                                                    |
+| `FONBNK_SENDER_WALLET_ADDRESS`                | Fonbnk sender wallet (public address) | Public Solana address sent as `blockchainWalletAddress`. Must hold at least the quoted `SOLANA_USDC` deposit amount or Fonbnk rejects order creation (`INSUFFICIENT_SENDER_WALLET_BALANCE`). Falls back to the gift sender's wallet when unset. Public address only — never a seed/private key. |
+| `FONBNK_USER_EMAIL`                           | Fonbnk order user email               | Optional override; defaults to `gifto+<phone>@example.com` per payout.                                                                                                                                                           |
+| `FONBNK_USER_IP`                              | Fonbnk order user IP                  | Optional override; defaults to the claim request IP, then `203.0.113.1`.                                                                                                                                                          |
+| `FONBNK_SANDBOX_TRANSACTION_HASH`             | Fonbnk sandbox confirm                | Optional sandbox-only `blockchainTransactionHash` for order confirm; a deterministic hash is generated when unset. Never use on mainnet.                                                                                       |
+| `PAYOUT_SIMULATE_ON_SANDBOX_FALLBACK`         | Devnet payout simulation              | Devnet/sandbox testing only. When `true` (or on Devnet), failed live payouts are marked `sandbox_simulated` locally with no real MoMo payment. Never enable on mainnet.                                                              |
 | `JUPITER_API_KEY`                             | Jupiter Swap API v2                   | Obtain from the [Jupiter Developer Platform](https://developers.jup.ag/portal/gifto/gifto/api-keys).                                                                                                                       |
 | `JUPITER_BASE_URL`                            | Jupiter API base URL                  | Default `https://api.jup.ag/swap/v2`.                                                                                                                                                                                     |
 | `PAYSTACK_SECRET_KEY`                         | Ghana MoMo payout                     | Create test keys at <https://dashboard.paystack.com/>. Keep on the API server only.                                                                                                                                        |
@@ -211,6 +305,11 @@ environment files.**
 | `FONBNK_CLIENT_SECRET`        | Fonbnk quote/order                    | Base64‑decoded to sign HMAC requests (`"${timestamp}:${endpoint}"`). Provided by Fonbnk support after sandbox program setup.                                    |
 | `FONBNK_WEBHOOK_SECRET`       | Fonbnk webhook verification           | Base64‑encoded secret for `x-fonbnk-signature` HMAC verification in `POST /api/fonbnk/webhook`.                                                               |
 | `FONBNK_FALLBACK_TO_PAYSTACK` | Fonbnk → Paystack fallback            | `true` (default) or `false`. When `true`, automatic Paystack fallback occurs on recoverable Fonbnk errors.                                                    |
+| `FONBNK_SENDER_WALLET_ADDRESS` | Fonbnk sender wallet (public address) | Public Solana address sent as `blockchainWalletAddress`; must hold ≥ the quoted `SOLANA_USDC` amount. Falls back to the gift sender's wallet when unset. Public address only. |
+| `FONBNK_USER_EMAIL`           | Fonbnk order user email               | Optional override; defaults to `gifto+<phone>@example.com` per payout.                                                                                         |
+| `FONBNK_USER_IP`              | Fonbnk order user IP                  | Optional override; defaults to the claim request IP, then `203.0.113.1`.                                                                                        |
+| `FONBNK_SANDBOX_TRANSACTION_HASH` | Fonbnk sandbox confirm            | Optional sandbox-only confirm hash; deterministic hash generated when unset.                                                                                      |
+| `PAYOUT_SIMULATE_ON_SANDBOX_FALLBACK` | Devnet payout simulation        | Devnet/sandbox only (`true` enables `sandbox_simulated` completion). Never on mainnet.                                                                            |
 | `JUPITER_API_KEY`             | Jupiter Swap API v2                   | Obtain from the [Jupiter Developer Platform](https://developers.jup.ag/portal/gifto/gifto/api-keys). Required for `getJupiterSwapQuote` + `executeJupiterSwap`. |
 | `JUPITER_BASE_URL`            | Jupiter API base URL                  | Default `https://api.jup.ag/swap/v2`.                                                                                                                                                                                     |
 
@@ -260,6 +359,7 @@ environment files.**
    - `PAYOUT_PROVIDER` (auto/fonbnk/paystack)
    - `FONBNK_CLIENT_ID` / `FONBNK_CLIENT_SECRET` (if using Fonbnk)
    - `FONBNK_WEBHOOK_SECRET` (if using Fonbnk webhooks)
+   - `FONBNK_SENDER_WALLET_ADDRESS` (if using Fonbnk; public Solana address funded with at least the quoted `SOLANA_USDC` deposit amount)
    - `JUPITER_API_KEY` (for Jupiter SOL→USDC conversion)
 
    ```sh
@@ -333,6 +433,55 @@ API configuration match.
 
 ---
 
+## Mainnet Cutover Checklist
+
+Devnet/sandbox verification is not production readiness. Before any mainnet
+value moves, complete and verify each item:
+
+- [ ] **Solana mainnet program:** build, audit/review, deploy, and initialize
+  the Anchor escrow program on mainnet-beta; make `SOLANA_ESCROW_PROGRAM_ID`,
+  `SOLANA_ESCROW_AUTHORITY_PUBKEY`, and `SOLANA_TREASURY_PUBKEY` match the
+  deployed program, and point `SOLANA_RPC_URL` at mainnet. Do not merely flip
+  `SOLANA_NETWORK` on the Devnet deployment.
+- [ ] **Disable all sandbox simulation:** `SOLANA_NETWORK`/`SOLANA_CLUSTER`
+  must not be `devnet`, and `PAYOUT_SIMULATE_ON_SANDBOX_FALLBACK` must be
+  unset/`false`, so `sandbox_simulated` completion can never fire. Confirm a
+  failed provider payout surfaces as failed/processing, never as a locally
+  faked completion.
+- [ ] **CoinGecko production key** configured; stale-price degradation tested.
+- [ ] **Jupiter mainnet:** set `JUPITER_API_KEY` and
+  `JUPITER_BASE_URL=https://api.jup.ag/swap/v2` with non-Devnet cluster
+  config, and verify a real SOL→USDC quote/execute round-trip (including
+  signing/submitting the returned swap transaction) for a small amount.
+- [ ] **Fonbnk live credentials:** replace sandbox values with live
+  `FONBNK_CLIENT_ID`/`FONBNK_CLIENT_SECRET` against the live Fonbnk host
+  (not `sandbox-api.fonbnk.com`), complete Fonbnk live project/`create-users`
+  setup, and set `FONBNK_SENDER_WALLET_ADDRESS` to a dedicated, funded
+  mainnet wallet holding at least the quoted `SOLANA_USDC` deposit amount
+  (plus SOL for fees). Verify the balance check passes for a small order
+  without relying on sandbox forced flows.
+- [ ] **Real deposit submission:** implement/verify submitting the actual
+  USDC transfer to the Fonbnk order's deposit address and confirming it with
+  its real `blockchainTransactionHash` — today the server only auto-confirms
+  in sandbox forced-flow mode, and a funded live order otherwise waits in
+  `deposit_awaiting`/`deposit_validating` until the deposit lands.
+- [ ] **Fonbnk webhook:** register the public webhook URL
+  (`https://<domain>/api/fonbnk/webhook`), set `FONBNK_WEBHOOK_SECRET`, and
+  verify signature validation plus `deposit_expired`/`payout_failed`
+  handling end-to-end.
+- [ ] **Paystack fallback readiness (if enabled):** use a Registered
+  Business account with transfers enabled and a funded GHS balance — Starter
+  Business accounts cannot initiate third-party transfers (observed HTTP
+  400) — with the live secret key and webhook
+  (`https://<domain>/api/paystack/webhook`) configured.
+- [ ] **Operations:** production database migrations applied, secrets only
+  in the deployment secret manager (never `VITE_` vars or source control),
+  monitoring/alerting on payout `FAILED`, `deposit_expired`, and
+  rate-limit errors, and a small-value mainnet smoke test reconciled against
+  the Solana explorer, Fonbnk dashboard, and recipient MoMo credit.
+
+---
+
 ## Main routes
 
 | Route                    | Purpose                                                                    |
@@ -399,5 +548,5 @@ migration deployment against an unknown or production database.
 ## Feedback & Contact
 
 Questions or suggestions? Open an issue in the repository or contact the team.
-For production deployments, review the [known limitations](#known-limitations)
+For production deployments, review the [known limitations](#known-limitations--current-workarounds)
 section and ensure all required environment variables and services are configured.

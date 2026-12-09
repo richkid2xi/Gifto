@@ -2982,7 +2982,7 @@ function LinkReady({
         </div>
         <div className="qr-card">
           <div className="gift-qr">
-            <QRCodeCanvas id="gifto-gift-qr" value={giftUrl} size={192} level="M" includeMargin />
+            <QRCodeCanvas id="gifto-gift-qr" value={giftUrl} size={200} level="M" includeMargin />
           </div>
           <strong>Scan to open gift</strong>
           <small>The link expires in {draft.expiry}.</small>

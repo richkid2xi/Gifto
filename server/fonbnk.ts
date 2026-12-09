@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { FonbnkConfigurationError, getFonbnkConfig } from "./fonbnkConfig";
 export { FonbnkConfigurationError };
 
@@ -15,15 +15,15 @@ export class FonbnkError extends Error {
 
 // Recoverable provider/config/route errors: routing should fall back to Paystack.
 export class FonbnkUnavailableError extends FonbnkError {
-  constructor(message: string) {
-    super(message, 0, "fonbnk_unavailable");
+  constructor(message: string, code?: string) {
+    super(message, 0, code);
     this.name = "FonbnkUnavailableError";
   }
 }
 
 export class FonbnkRouteError extends FonbnkError {
-  constructor(message: string) {
-    super(message, 0, "fonbnk_route_error");
+  constructor(message: string, code?: string) {
+    super(message, 0, code);
     this.name = "FonbnkRouteError";
   }
 }
@@ -36,22 +36,28 @@ export function isRecoverableFonbnkError(error: unknown): boolean {
   );
 }
 
-export function validateGhanaMomoQuote(amountGhs: number): { valid: boolean; message?: string } {
-  const amountGhsNum = Number(amountGhs);
-  if (isNaN(amountGhsNum) || amountGhsNum <= 0) {
-    return { valid: false, message: "Amount must be greater than 0" };
+export function normalizeGhanaMomoAmount(amountGhs: number): number {
+  return Math.round(Number(amountGhs));
+}
+
+export function validateGhanaMomoQuote(amountGhs: number): {
+  valid: boolean;
+  amountGhs: number;
+  message?: string;
+} {
+  const raw = Number(amountGhs);
+  if (isNaN(raw) || raw <= 0) {
+    return { valid: false, amountGhs: 0, message: "Amount must be greater than 0" };
   }
-  // Ghana Mobile Money off-ramp bounds: $1–$500 USD / 10–5,976 GHS
-  // Approximate conversion: 1 USD ≈ 1300 GHS, so $1–$500 ≈ 1300–650,000 GHS
-  // But the spec says 10–5,976 GHS, so we enforce that range
-  if (amountGhsNum < 10 || amountGhsNum > 5976) {
-    return { valid: false, message: "Amount must be between 10 and 5,976 GHS" };
+  const rounded = normalizeGhanaMomoAmount(raw);
+  if (rounded < 10 || rounded > 5976) {
+    return {
+      valid: false,
+      amountGhs: rounded,
+      message: "Amount must be between 10 and 5,976 GHS",
+    };
   }
-  // Round to whole units (step: 1, supportsDecimals: false)
-  if (amountGhsNum !== Math.round(amountGhsNum)) {
-    return { valid: false, message: "Amount must be a whole number of GHS" };
-  }
-  return { valid: true };
+  return { valid: true, amountGhs: rounded };
 }
 
 export type FonbnkCarrierCode = "gh_mtn" | "gh_vodafone" | "gh_airtel_tigo";
@@ -66,15 +72,45 @@ export function mapNetworkToFonbnkCarrier(network: string): FonbnkCarrierCode {
 
 export type FonbnkPayoutStatus = "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED";
 
+const FONBNK_COMPLETED_STATUSES = new Set(["payout_successful", "completed", "success"]);
+const FONBNK_FAILED_STATUSES = new Set([
+  "payout_failed",
+  "failed",
+  "declined",
+  "deposit_invalid",
+  "deposit_canceled",
+  "deposit_cancelled",
+  "deposit_expired",
+  "refund_successful",
+  "refunded",
+  "refund_failed",
+]);
+const FONBNK_PROCESSING_STATUSES = new Set([
+  "deposit_awaiting",
+  "deposit_validating",
+  "deposit_successful",
+  "payout_pending",
+  "refund_initiated",
+  "refund_pending",
+  "processing",
+  "in_progress",
+]);
+
 export function mapFonbnkStatus(status: string): FonbnkPayoutStatus {
-  const normalized = status.toLowerCase();
+  const normalized = status.trim().toLowerCase();
   if (normalized === "pending" || normalized === "created") return "PENDING";
-  if (normalized === "processing" || normalized === "in_progress") return "PROCESSING";
-  if (normalized === "payout_successful" || normalized === "completed" || normalized === "success") return "COMPLETED";
-  if (normalized === "refund_successful" || normalized === "refunded") return "COMPLETED";
-  if (normalized === "payout_failed" || normalized === "failed" || normalized === "declined") return "FAILED";
-  if (normalized === "refund_failed") return "FAILED";
-  return "FAILED";
+  if (FONBNK_COMPLETED_STATUSES.has(normalized)) return "COMPLETED";
+  if (FONBNK_FAILED_STATUSES.has(normalized)) return "FAILED";
+  if (FONBNK_PROCESSING_STATUSES.has(normalized)) return "PROCESSING";
+  return "PROCESSING";
+}
+
+export function isFonbnkSandbox(): boolean {
+  try {
+    return new URL(getFonbnkConfig().baseUrl).hostname.includes("sandbox");
+  } catch {
+    return false;
+  }
 }
 
 interface SignableRequest {
@@ -127,96 +163,295 @@ async function fonbnkRequest<T>(path: string, init?: RequestInit): Promise<T> {
         : typeof (result as { error?: string })?.error === "string"
           ? (result as { error: string }).error
           : `Fonbnk request failed with status ${response.status}`;
-    if (response.status >= 500 || response.status === 429) throw new FonbnkUnavailableError(message);
+    const code =
+      typeof (result as { errorCode?: unknown })?.errorCode === "string"
+        ? (result as { errorCode: string }).errorCode
+        : undefined;
+    if (response.status >= 500 || response.status === 429) throw new FonbnkUnavailableError(message, code);
     if (response.status === 404 || response.status === 400 || response.status === 403) {
-      throw new FonbnkRouteError(message);
+      throw new FonbnkRouteError(message, code);
     }
-    throw new FonbnkError(message, response.status);
+    throw new FonbnkError(message, response.status, code);
   }
   return result as T;
 }
 
-export interface FonbnkQuoteRequest {
-  amount: number;
-  currencyCode: "GHS";
-  countryIsoCode: "GH";
-  paymentChannel: "mobile_money";
-  carrierCode: "gh_mtn" | "gh_vodafone" | "gh_airtel_tigo";
-}
-
-export interface FonbnkQuoteResponse {
-  id: string;
-  amount: number;
-  currencyCode: string;
-  countryIsoCode: string;
-  carrierCode: string;
-  fees: number;
-  totalAmount: number;
-  rate: number;
-  estimatedTimeMinutes: number;
-  expiresAt: string;
+export interface FonbnkQuoteField {
+  key: string;
+  type?: string;
+  label?: string;
+  required?: boolean;
+  defaultValue?: string;
+  options?: Array<{ label?: string; value?: string }>;
   [key: string]: unknown;
 }
 
-export async function getFonbnkQuote(input: FonbnkQuoteRequest): Promise<FonbnkQuoteResponse> {
+export interface FonbnkQuoteCashout {
+  amountBeforeFees?: number;
+  amountAfterFees?: number;
+  exchangeRate?: number;
+  fees?: number;
+  [key: string]: unknown;
+}
+
+export interface FonbnkQuoteSide {
+  paymentChannel?: string;
+  currencyType?: string;
+  currencyCode?: string;
+  transferType?: string;
+  cashout?: FonbnkQuoteCashout;
+  fieldsToCreateOrder?: FonbnkQuoteField[];
+  [key: string]: unknown;
+}
+
+export interface FonbnkQuoteResponse {
+  quoteId: string;
+  quoteExpiresAt?: string;
+  deposit?: FonbnkQuoteSide;
+  payout?: FonbnkQuoteSide;
+  [key: string]: unknown;
+}
+
+export interface FonbnkQuoteInput {
+  payoutAmountGhs: number;
+  carrierCode: FonbnkCarrierCode;
+}
+
+export async function getFonbnkQuote(input: FonbnkQuoteInput): Promise<FonbnkQuoteResponse> {
   const result = await fonbnkRequest<FonbnkQuoteResponse>("/api/v2/quote", {
     method: "POST",
-    body: JSON.stringify(input),
+    body: JSON.stringify({
+      deposit: {
+        paymentChannel: "crypto",
+        currencyType: "crypto",
+        currencyCode: "SOLANA_USDC",
+      },
+      payout: {
+        paymentChannel: "mobile_money",
+        currencyType: "fiat",
+        currencyCode: "GHS",
+        countryIsoCode: "GH",
+        carrierCode: input.carrierCode,
+        amount: input.payoutAmountGhs,
+      },
+    }),
   });
   console.info(
-    `Fonbnk quote OK quoteId=${result.id} amount=${result.amount} currencyCode=${result.currencyCode} carrierCode=${result.carrierCode} rate=${result.rate} totalAmount=${result.totalAmount} fees=${result.fees} expiresAt=${result.expiresAt}`,
+    `Fonbnk quote OK quoteId=${result.quoteId} depositAmount=${result.deposit?.cashout?.amountBeforeFees} payoutAmount=${result.payout?.cashout?.amountAfterFees} rate=${result.payout?.cashout?.exchangeRate} carrierCode=${input.carrierCode} expiresAt=${result.quoteExpiresAt}`,
   );
   return result;
 }
 
-export interface FonbnkOrderRequest {
+export interface FonbnkOrder {
+  id: string;
+  status: string;
   orderParams: string;
-  amount: number;
-  currencyCode: "GHS";
-  countryIsoCode: "GH";
-  phoneNumber: string;
-  carrierCode: "gh_mtn" | "gh_vodafone" | "gh_airtel_tigo";
-  paymentChannel: "mobile_money";
-  metadata?: Record<string, string>;
+  createdAt?: string;
+  updatedAt?: string;
+  expiresAt?: string;
+  quoteUsed?: boolean;
+  depositAmount?: number;
+  payoutAmount?: number;
+  depositCurrencyCode?: string;
+  payoutCurrencyCode?: string;
+  depositInstructions?: FonbnkDepositInstructions;
+  raw: Record<string, unknown>;
 }
 
-export interface FonbnkOrderResponse {
-  id: string;
-  orderParams: string;
-  status: string;
-  amount: number;
-  currencyCode: string;
-  countryIsoCode: string;
-  phoneNumber: string;
-  carrierCode: string;
-  createdAt: string;
-  updatedAt: string;
+export interface FonbnkDepositInstructions {
+  recipientWalletAddress?: string;
+  senderWalletAddress?: string;
+  amountToSend?: number;
+  instructionsText?: string;
+}
+
+interface FonbnkOrderRaw {
+  _id?: string;
+  status?: string;
+  merchantOrderParams?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  expiresAt?: string;
+  deposit?: {
+    currencyCode?: string;
+    cashout?: FonbnkQuoteCashout;
+    transferInstructions?: {
+      instructionsText?: string;
+      transferDetails?: Array<{ id?: string; value?: unknown }>;
+      [key: string]: unknown;
+    };
+    [key: string]: unknown;
+  };
+  payout?: {
+    currencyCode?: string;
+    cashout?: FonbnkQuoteCashout;
+    [key: string]: unknown;
+  };
   [key: string]: unknown;
 }
 
-export async function createFonbnkOrder(input: FonbnkOrderRequest): Promise<FonbnkOrderResponse> {
-  return fonbnkRequest<FonbnkOrderResponse>("/api/v2/order", {
-    method: "POST",
-    body: JSON.stringify(input),
-  });
+function parseDepositInstructions(
+  raw: FonbnkOrderRaw,
+): FonbnkDepositInstructions | undefined {
+  const instructions = raw.deposit?.transferInstructions;
+  if (!instructions) return undefined;
+  const details = new Map<string, unknown>();
+  for (const item of instructions.transferDetails ?? []) {
+    if (item?.id) details.set(item.id, item.value);
+  }
+  const amountToSendRaw = details.get("amountToSend");
+  const amountToSend =
+    typeof amountToSendRaw === "number"
+      ? amountToSendRaw
+      : typeof amountToSendRaw === "string" && amountToSendRaw.trim() !== ""
+        ? Number(amountToSendRaw)
+        : undefined;
+  return {
+    recipientWalletAddress:
+      typeof details.get("recipientWalletAddress") === "string"
+        ? (details.get("recipientWalletAddress") as string)
+        : undefined,
+    senderWalletAddress:
+      typeof details.get("senderWalletAddress") === "string"
+        ? (details.get("senderWalletAddress") as string)
+        : undefined,
+    amountToSend: amountToSend !== undefined && !Number.isNaN(amountToSend) ? amountToSend : undefined,
+    instructionsText: instructions.instructionsText,
+  };
 }
 
-export async function getFonbnkOrder(orderParams: string): Promise<FonbnkOrderResponse> {
-  return fonbnkRequest<FonbnkOrderResponse>(`/api/v2/order?orderParams=${encodeURIComponent(orderParams)}`);
+function normalizeFonbnkOrder(payload: unknown): FonbnkOrder {
+  const wrapped = payload as { order?: FonbnkOrderRaw; quoteUsed?: boolean } | null;
+  const raw: FonbnkOrderRaw =
+    wrapped && typeof wrapped === "object" && wrapped.order && typeof wrapped.order === "object"
+      ? wrapped.order
+      : ((payload ?? {}) as FonbnkOrderRaw);
+  return {
+    id: typeof raw._id === "string" ? raw._id : "",
+    status: typeof raw.status === "string" ? raw.status : "",
+    orderParams: typeof raw.merchantOrderParams === "string" ? raw.merchantOrderParams : "",
+    createdAt: typeof raw.createdAt === "string" ? raw.createdAt : undefined,
+    updatedAt: typeof raw.updatedAt === "string" ? raw.updatedAt : undefined,
+    expiresAt: typeof raw.expiresAt === "string" ? raw.expiresAt : undefined,
+    quoteUsed: wrapped?.quoteUsed,
+    depositAmount: raw.deposit?.cashout?.amountBeforeFees,
+    payoutAmount: raw.payout?.cashout?.amountAfterFees,
+    depositCurrencyCode: raw.deposit?.currencyCode,
+    payoutCurrencyCode: raw.payout?.currencyCode,
+    depositInstructions: parseDepositInstructions(raw),
+    raw: raw as Record<string, unknown>,
+  };
+}
+
+export interface FonbnkOrderInput {
+  quoteId: string;
+  orderParams: string;
+  userEmail: string;
+  userCountryIsoCode: "GH";
+  userIp: string;
+  phoneNumber: string;
+  carrierCode: FonbnkCarrierCode;
+  payoutAmountGhs: number;
+  senderWalletAddress?: string;
+  sandboxForcedFlows?: boolean;
+}
+
+export async function createFonbnkOrder(input: FonbnkOrderInput): Promise<FonbnkOrder> {
+  const fieldsToCreateOrder: Record<string, string> = {
+    phoneNumber: input.phoneNumber,
+    carrierCode: input.carrierCode,
+  };
+  if (input.senderWalletAddress) {
+    fieldsToCreateOrder.blockchainWalletAddress = input.senderWalletAddress;
+  }
+  if (input.sandboxForcedFlows) {
+    fieldsToCreateOrder.depositSandboxForcedFlow = "deposit_success";
+    fieldsToCreateOrder.payoutSandboxForcedFlow = "payout_success";
+  }
+  const result = await fonbnkRequest<unknown>("/api/v2/order", {
+    method: "POST",
+    body: JSON.stringify({
+      quoteId: input.quoteId,
+      userEmail: input.userEmail,
+      userCountryIsoCode: input.userCountryIsoCode,
+      userIp: input.userIp,
+      deposit: {
+        paymentChannel: "crypto",
+        currencyType: "crypto",
+        currencyCode: "SOLANA_USDC",
+      },
+      payout: {
+        paymentChannel: "mobile_money",
+        currencyType: "fiat",
+        currencyCode: "GHS",
+        countryIsoCode: "GH",
+        carrierCode: input.carrierCode,
+        amount: input.payoutAmountGhs,
+      },
+      fieldsToCreateOrder,
+      orderParams: input.orderParams,
+    }),
+  });
+  const order = normalizeFonbnkOrder(result);
+  console.info(
+    `Fonbnk order OK orderId=${order.id} status=${order.status} orderParams=${order.orderParams} quoteUsed=${order.quoteUsed}`,
+  );
+  return order;
+}
+
+export async function getFonbnkOrder(orderParams: string): Promise<FonbnkOrder> {
+  const result = await fonbnkRequest<unknown>(
+    `/api/v2/order?orderParams=${encodeURIComponent(orderParams)}`,
+  );
+  return normalizeFonbnkOrder(result);
+}
+
+const BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+
+export function generateSandboxTransactionHash(seed: string): string {
+  const bytes = Buffer.concat([
+    createHash("sha256").update(seed, "utf8").digest(),
+    createHash("sha256").update(`${seed}:confirm`, "utf8").digest(),
+  ]);
+  let value = BigInt(`0x${bytes.toString("hex")}`);
+  let encoded = "";
+  while (value > 0n) {
+    encoded = BASE58_ALPHABET[Number(value % 58n)] + encoded;
+    value /= 58n;
+  }
+  return encoded.padStart(88, "1");
+}
+
+export async function confirmFonbnkOrder(
+  orderId: string,
+  blockchainTransactionHash: string,
+): Promise<FonbnkOrder> {
+  const result = await fonbnkRequest<unknown>("/api/v2/order/confirm", {
+    method: "POST",
+    body: JSON.stringify({
+      orderId,
+      fieldsToConfirmOrder: { blockchainTransactionHash },
+    }),
+  });
+  return normalizeFonbnkOrder(result);
 }
 
 export interface FonbnkWebhookPayload {
   event: string;
   data: {
-    id: string;
-    orderParams: string;
-    status: string;
-    amount: number;
-    currencyCode: string;
-    phoneNumber: string;
-    carrierCode: string;
+    order: {
+      _id: string;
+      merchantOrderParams?: string;
+      status: string;
+      [key: string]: unknown;
+    };
     [key: string]: unknown;
   };
+}
+
+export function computeFonbnkWebhookSignature(rawBody: Buffer, secret: string): string {
+  const innerHex = createHash("sha256").update(secret, "utf8").digest("hex");
+  return createHash("sha256").update(rawBody).update(innerHex, "utf8").digest("hex");
 }
 
 export function verifyFonbnkWebhookSignature(
@@ -225,10 +460,21 @@ export function verifyFonbnkWebhookSignature(
   secret: string,
 ): boolean {
   if (!signature || !secret) return false;
-  const expected = createHmac("sha256", Buffer.from(secret, "base64")).update(rawBody).digest("base64");
+  const received = signature.trim();
+  const expectedHex = computeFonbnkWebhookSignature(rawBody, secret);
   try {
-    const expectedBuf = Buffer.from(expected, "base64");
-    const receivedBuf = Buffer.from(signature.trim(), "base64");
+    const expectedBuf = Buffer.from(expectedHex, "utf8");
+    const receivedBuf = Buffer.from(received.toLowerCase(), "utf8");
+    if (expectedBuf.length === receivedBuf.length && timingSafeEqual(expectedBuf, receivedBuf)) {
+      return true;
+    }
+  } catch {
+    return false;
+  }
+  const legacy = createHmac("sha256", Buffer.from(secret, "base64")).update(rawBody).digest("base64");
+  try {
+    const expectedBuf = Buffer.from(legacy, "utf8");
+    const receivedBuf = Buffer.from(received, "utf8");
     return expectedBuf.length === receivedBuf.length && timingSafeEqual(expectedBuf, receivedBuf);
   } catch {
     return false;
