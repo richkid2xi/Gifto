@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, X } from "./Icons";
 import { promptNativeInstall, usePwaState } from "../lib/pwa";
 import { router } from "../app/routes";
@@ -171,7 +171,18 @@ export function InstallPromptBanner() {
     return window.sessionStorage.getItem("gifto:install-banner-dismissed") === "1";
   });
 
-  if (installed || dismissed || (!canPrompt && !isIOS)) {
+  const visible = !installed && !dismissed && (canPrompt || isIOS);
+
+  useEffect(() => {
+    if (!visible) return;
+    const timer = window.setTimeout(() => {
+      window.sessionStorage.setItem("gifto:install-banner-dismissed", "1");
+      setDismissed(true);
+    }, 6000);
+    return () => window.clearTimeout(timer);
+  }, [visible]);
+
+  if (!visible) {
     return null;
   }
 

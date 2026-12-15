@@ -1268,12 +1268,17 @@
 .dashboard-grid {
   display: grid;
   grid-template-columns: 1.7fr 0.8fr;
-  align-items: start;
+  align-items: stretch;
   gap: 16px;
   margin-bottom: 16px;
 }
+.token-panel,
 .activity-panel {
-  max-height: 460px;
+  height: 380px;
+  display: flex;
+  flex-direction: column;
+}
+.activity-panel {
   overflow-y: auto;
 }
 .panel {
@@ -3510,8 +3515,11 @@ fieldset > small {
   .token-row {
     grid-template-columns: 36px 1fr 1fr;
   }
+  .token-panel,
   .activity-panel {
     display: block;
+    height: auto;
+    max-height: none;
   }
   .delivery-card {
     margin-top: 18px;
