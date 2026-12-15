@@ -9,6 +9,18 @@ to a recipient who can claim the gift and request a Ghana cedi (GH¢) Mobile Mon
 - **YouTube Explainer Video:** https://www.youtube.com/watch?v=3S47uoM9YhU&feature=youtu.be
 - **X Post:** https://x.com/elitechcreative/status/2130231716195516768
 
+> **Hackathon Build:** Gifto was built from scratch specifically for the **Superteam × CoinGecko Long Tail Hackathon (Consumer Apps Track)**.
+
+## Screenshots
+
+| Desktop — Send & Live Quotes | Desktop — Workspace Overview |
+| :---: | :---: |
+| ![Gifto Desktop View on MacBook Air](docs/screenshots/Macbook-Air.png) | ![Gifto Desktop View on Dell](docs/screenshots/Dell.png) |
+
+| Mobile — Claim Flow | Mobile — MoMo Cash-Out |
+| :---: | :---: |
+| ![Gifto Mobile Claim Flow on iPhone 14 Pro Max](docs/screenshots/iPhone-14-PRO-MAX.png) | ![Gifto Mobile View on Galaxy S24 Ultra](docs/screenshots/Galaxy-S24-ULTRA.png) |
+
 ## What it does
 
 - **Sender**: Connects a Solana wallet, funds an on-chain escrow, shares a private
