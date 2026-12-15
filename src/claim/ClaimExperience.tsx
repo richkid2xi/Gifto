@@ -911,7 +911,9 @@ function ProcessingClaim({
       return;
     }
     if (result.state === "failed") {
-      setFailureMessage("Your money is safe. You can retry the transfer or change the MoMo number.");
+      setFailureMessage(
+        "Your money is safe. You can retry the transfer or change the MoMo number.",
+      );
       setFailed(true);
     } else {
       setTimedOut(true);
@@ -967,11 +969,7 @@ function ProcessingClaim({
         let recovered: PayoutStatus | null = null;
         try {
           const status = await getPayoutStatus(gift.id);
-          if (
-            status.state === "paid" ||
-            status.state === "sending" ||
-            status.state === "failed"
-          ) {
+          if (status.state === "paid" || status.state === "sending" || status.state === "failed") {
             recovered = status;
           }
         } catch {

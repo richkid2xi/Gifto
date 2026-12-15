@@ -16,8 +16,7 @@ export interface FonbnkConfig {
 }
 
 export function getFonbnkConfig(): FonbnkConfig {
-  const baseUrl =
-    process.env.FONBNK_BASE_URL?.trim() || "https://sandbox-api.fonbnk.com";
+  const baseUrl = process.env.FONBNK_BASE_URL?.trim() || "https://sandbox-api.fonbnk.com";
   let url: URL;
   try {
     url = new URL(baseUrl);

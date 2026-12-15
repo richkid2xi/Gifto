@@ -13,8 +13,7 @@ export interface JupiterConfig {
 }
 
 export function getJupiterConfig(): JupiterConfig {
-  const baseUrl =
-    process.env.JUPITER_BASE_URL?.trim() || "https://api.jup.ag/swap/v2";
+  const baseUrl = process.env.JUPITER_BASE_URL?.trim() || "https://api.jup.ag/swap/v2";
   let url: URL;
   try {
     url = new URL(baseUrl);

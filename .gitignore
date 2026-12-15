@@ -27,6 +27,7 @@ logs/
 # beside it.
 /.plugins/
 /.opencode-skills/
+/.kilo/
 AGENTS.md
 CLAUDE.md
 HANDOFF.md

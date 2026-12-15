@@ -2,7 +2,11 @@ import { JupiterConfigurationError, getJupiterConfig } from "./jupiterConfig";
 export { JupiterConfigurationError };
 
 export class JupiterError extends Error {
-  constructor(message: string, readonly status: number, readonly code?: string) {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly code?: string,
+  ) {
     super(message);
     this.name = "JupiterError";
   }
@@ -73,7 +77,7 @@ async function jupiterRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const config = getJupiterConfig();
   const { method } = (init ?? {}) as { method?: string };
   const isFullUrl = path.startsWith("http://") || path.startsWith("https://");
-  const requestPath = isFullUrl ? path : (path.startsWith("/") ? path : `/${path}`);
+  const requestPath = isFullUrl ? path : path.startsWith("/") ? path : `/${path}`;
   let response: Response;
   try {
     response = await fetch(isFullUrl ? path : `${config.baseUrl}${requestPath}`, {
@@ -108,7 +112,9 @@ async function jupiterRequest<T>(path: string, init?: RequestInit): Promise<T> {
   return result as T;
 }
 
-export async function getJupiterSwapQuote(input: JupiterQuoteRequest): Promise<JupiterQuoteResponse> {
+export async function getJupiterSwapQuote(
+  input: JupiterQuoteRequest,
+): Promise<JupiterQuoteResponse> {
   const { inputMint, outputMint, amount, slippageBps = 50 } = input;
   const config = getJupiterConfig();
   const url = new URL(`${config.baseUrl}/order`);
@@ -120,7 +126,9 @@ export async function getJupiterSwapQuote(input: JupiterQuoteRequest): Promise<J
   return jupiterRequest<JupiterQuoteResponse>(url.toString());
 }
 
-export async function executeJupiterSwap(input: JupiterExecuteRequest): Promise<JupiterExecuteResponse> {
+export async function executeJupiterSwap(
+  input: JupiterExecuteRequest,
+): Promise<JupiterExecuteResponse> {
   return jupiterRequest<JupiterExecuteResponse>("/execute", {
     method: "POST",
     body: JSON.stringify(input),

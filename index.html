@@ -4,6 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
+    <!-- ======================= PWA INSTALL ======================= -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="#C7F464" />
+
     <!-- ======================= SEARCH CONSOLE & DISCOVERY ======================= -->
     <meta name="google-site-verification" content="CjrTi8yZVYAp1URq9r94HX-8er7LIIlYrDay-KfJ9Go" />
     <link rel="ard" href="/.well-known/ard.json" />
@@ -20,35 +26,50 @@
     <meta name="theme-color" content="#c7f464" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
 
-    <!-- ======================= OPEN GRAPH ======================= -->
+    <!-- ======================= OPEN GRAPH (initial, overridden by JS for claim/gift pages) ======================= -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Gifto" />
-    <meta property="og:title" content="Gifto — Send Crypto Gifts by Link, Claim to Mobile Money" />
+    <meta
+      property="og:title"
+      id="og-title"
+      content="Gifto — Send Crypto Gifts by Link, Claim to Mobile Money"
+    />
     <meta
       property="og:description"
+      id="og-description"
       content="Send crypto by link. Recipients claim Ghana cedis straight to MoMo — no wallet, no app, no signup required."
     />
-    <meta property="og:url" content="https://sendgifto.vercel.app/" />
-    <meta property="og:image" content="https://sendgifto.vercel.app/og-image.png" />
-    <meta property="og:image:secure_url" content="https://sendgifto.vercel.app/og-image.png" />
+    <meta property="og:url" id="og-url" content="https://sendgifto.vercel.app/" />
+    <meta property="og:image" id="og-image" content="https://sendgifto.vercel.app/og-image.png" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
+      id="og-image-alt"
       content="Gifto — Send crypto by link and claim directly to Mobile Money"
     />
 
     <!-- ======================= X (TWITTER) CARD ======================= -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Gifto — Send Crypto Gifts by Link, Claim to Mobile Money" />
+    <meta
+      name="twitter:title"
+      id="twitter-title"
+      content="Gifto — Send Crypto Gifts by Link, Claim to Mobile Money"
+    />
     <meta
       name="twitter:description"
+      id="twitter-description"
       content="Send crypto by link. Recipients claim Ghana cedis straight to MoMo — no wallet, no app, no signup required."
     />
-    <meta name="twitter:image" content="https://sendgifto.vercel.app/og-image.png" />
+    <meta
+      name="twitter:image"
+      id="twitter-image"
+      content="https://sendgifto.vercel.app/og-image.png"
+    />
     <meta
       name="twitter:image:alt"
+      id="twitter-image-alt"
       content="Gifto — Send crypto by link and claim directly to Mobile Money"
     />
 
@@ -103,6 +124,48 @@
     <!-- figma:body-start -->
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script>
+      // Dynamically update OG meta tags for claim/gift pages after page load
+      (function updateOGMeta() {
+        const path = window.location.pathname;
+        const isClaimPage = path.startsWith("/claim/") || path.startsWith("/gift/");
+        if (!isClaimPage) return;
+        const claimSlug = path.split("/")[2] || "";
+        if (!claimSlug) return;
+        fetch(`/api/claims/${claimSlug}`)
+          .then((r) => r.json())
+          .then((data) => {
+            const recipientName = data.recipientName || "Friend";
+            const message = data.message || "";
+            const grossAmountGHS = data.grossAmountGHS || 0;
+            const netAmountGHS = data.netAmountGHS || grossAmountGHS - (data.fee ? data.fee : 0);
+            const title = `Gifto gift for ${recipientName}`;
+            const description = `${message} Send a gift of GH¢${netAmountGHS.toFixed(2)} to ${recipientName}`;
+            document.getElementById("og-title").setAttribute("content", title);
+            document.getElementById("og-description").setAttribute("content", description);
+            document
+              .getElementById("og-url")
+              .setAttribute("content", window.location.origin + window.location.pathname);
+            document
+              .getElementById("og-image")
+              .setAttribute(
+                "content",
+                `/api/og-image?receiver=${encodeURIComponent(recipientName)}`,
+              );
+            document.getElementById("twitter-title").setAttribute("content", title);
+            document.getElementById("twitter-description").setAttribute("content", description);
+            document
+              .getElementById("twitter-image")
+              .setAttribute(
+                "content",
+                `/api/og-image?receiver=${encodeURIComponent(recipientName)}`,
+              );
+          })
+          .catch(() => {
+            // Keep static fallback tags
+          });
+      })();
+    </script>
     <!-- figma:body-end -->
   </body>
 </html>

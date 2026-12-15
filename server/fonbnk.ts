@@ -63,7 +63,10 @@ export function validateGhanaMomoQuote(amountGhs: number): {
 export type FonbnkCarrierCode = "gh_mtn" | "gh_vodafone" | "gh_airtel_tigo";
 
 export function mapNetworkToFonbnkCarrier(network: string): FonbnkCarrierCode {
-  const normalized = network.trim().toLowerCase().replace(/[\s_-]/g, "");
+  const normalized = network
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_-]/g, "");
   if (normalized === "mtn") return "gh_mtn";
   if (["telecel", "vodafone", "vod"].includes(normalized)) return "gh_vodafone";
   if (["at", "airteltigo", "atl"].includes(normalized)) return "gh_airtel_tigo";
@@ -167,7 +170,8 @@ async function fonbnkRequest<T>(path: string, init?: RequestInit): Promise<T> {
       typeof (result as { errorCode?: unknown })?.errorCode === "string"
         ? (result as { errorCode: string }).errorCode
         : undefined;
-    if (response.status >= 500 || response.status === 429) throw new FonbnkUnavailableError(message, code);
+    if (response.status >= 500 || response.status === 429)
+      throw new FonbnkUnavailableError(message, code);
     if (response.status === 404 || response.status === 400 || response.status === 403) {
       throw new FonbnkRouteError(message, code);
     }
@@ -290,9 +294,7 @@ interface FonbnkOrderRaw {
   [key: string]: unknown;
 }
 
-function parseDepositInstructions(
-  raw: FonbnkOrderRaw,
-): FonbnkDepositInstructions | undefined {
+function parseDepositInstructions(raw: FonbnkOrderRaw): FonbnkDepositInstructions | undefined {
   const instructions = raw.deposit?.transferInstructions;
   if (!instructions) return undefined;
   const details = new Map<string, unknown>();
@@ -315,7 +317,8 @@ function parseDepositInstructions(
       typeof details.get("senderWalletAddress") === "string"
         ? (details.get("senderWalletAddress") as string)
         : undefined,
-    amountToSend: amountToSend !== undefined && !Number.isNaN(amountToSend) ? amountToSend : undefined,
+    amountToSend:
+      amountToSend !== undefined && !Number.isNaN(amountToSend) ? amountToSend : undefined,
     instructionsText: instructions.instructionsText,
   };
 }
@@ -471,7 +474,9 @@ export function verifyFonbnkWebhookSignature(
   } catch {
     return false;
   }
-  const legacy = createHmac("sha256", Buffer.from(secret, "base64")).update(rawBody).digest("base64");
+  const legacy = createHmac("sha256", Buffer.from(secret, "base64"))
+    .update(rawBody)
+    .digest("base64");
   try {
     const expectedBuf = Buffer.from(legacy, "utf8");
     const receivedBuf = Buffer.from(received, "utf8");

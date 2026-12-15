@@ -1,8 +1,11 @@
 // server/index.ts
 import "dotenv/config";
 import { createHash as createHash4, randomBytes as randomBytes2, randomUUID } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 import express from "express";
 import { Prisma, PrismaClient } from "@prisma/client";
+import { sendNotification, setVapidDetails } from "web-push";
 import { address as address2 } from "@solana/kit";
 import { z as z2 } from "zod";
 
@@ -580,11 +583,11 @@ function getPaystackConfig() {
 function assertPaystackConfigured() {
   getPaystackConfig();
 }
-async function paystackRequest(path, init) {
+async function paystackRequest(path2, init) {
   const { secretKey, baseUrl } = getPaystackConfig();
   let response;
   try {
-    response = await fetch(`${baseUrl}${path}`, {
+    response = await fetch(`${baseUrl}${path2}`, {
       ...init,
       headers: {
         Authorization: `Bearer ${secretKey}`,
@@ -816,10 +819,10 @@ function isFonbnkSandbox() {
     return false;
   }
 }
-function signRequest({ method, path }) {
+function signRequest({ method, path: path2 }) {
   const config = getFonbnkConfig();
   const timestamp = Date.now().toString();
-  const endpoint = path;
+  const endpoint = path2;
   const message = `${timestamp}:${endpoint}`;
   const secretBytes = Buffer.from(config.clientSecret, "base64");
   const signature = createHmac2("sha256", secretBytes).update(message).digest("base64");
@@ -830,10 +833,10 @@ function signRequest({ method, path }) {
     "Content-Type": "application/json"
   };
 }
-async function fonbnkRequest(path, init) {
+async function fonbnkRequest(path2, init) {
   const config = getFonbnkConfig();
   const { method } = init ?? {};
-  const requestPath = path.startsWith("/") ? path : `/${path}`;
+  const requestPath = path2.startsWith("/") ? path2 : `/${path2}`;
   const headers = signRequest({ method: method ?? "GET", path: requestPath });
   let response;
   try {
@@ -854,7 +857,8 @@ async function fonbnkRequest(path, init) {
   if (!response.ok) {
     const message = typeof result?.message === "string" ? result.message : typeof result?.error === "string" ? result.error : `Fonbnk request failed with status ${response.status}`;
     const code = typeof result?.errorCode === "string" ? result.errorCode : void 0;
-    if (response.status >= 500 || response.status === 429) throw new FonbnkUnavailableError(message, code);
+    if (response.status >= 500 || response.status === 429)
+      throw new FonbnkUnavailableError(message, code);
     if (response.status === 404 || response.status === 400 || response.status === 403) {
       throw new FonbnkRouteError(message, code);
     }
@@ -1070,14 +1074,14 @@ var USDC_MINT_MAINNET = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 function isDevnet() {
   return process.env.SOLANA_CLUSTER === "devnet" || process.env.SOLANA_NETWORK === "devnet";
 }
-async function jupiterRequest(path, init) {
+async function jupiterRequest(path2, init) {
   const config = getJupiterConfig();
   const { method } = init ?? {};
-  const isFullUrl = path.startsWith("http://") || path.startsWith("https://");
-  const requestPath = isFullUrl ? path : path.startsWith("/") ? path : `/${path}`;
+  const isFullUrl = path2.startsWith("http://") || path2.startsWith("https://");
+  const requestPath = isFullUrl ? path2 : path2.startsWith("/") ? path2 : `/${path2}`;
   let response;
   try {
-    response = await fetch(isFullUrl ? path : `${config.baseUrl}${requestPath}`, {
+    response = await fetch(isFullUrl ? path2 : `${config.baseUrl}${requestPath}`, {
       ...init,
       method: method ?? "GET",
       headers: {
@@ -1165,6 +1169,7 @@ function verifyWalletMessageSignature(walletAddress, message, signatureBase64) {
 }
 
 // server/index.ts
+import sharp from "sharp";
 var prisma = new PrismaClient();
 var app = express();
 var apiPort = Number.parseInt(process.env.API_PORT || "3001", 10);
@@ -1186,6 +1191,21 @@ var REQUIRED_ENV_VARS = [
   "SOLANA_ESCROW_PROGRAM_ID",
   "SOLANA_PYTH_MINT"
 ];
+function isVapidConfigured() {
+  return Boolean(process.env.VAPID_PUBLIC_KEY?.trim() && process.env.VAPID_PRIVATE_KEY?.trim());
+}
+function ensureVapidConfigured() {
+  if (!isVapidConfigured()) return;
+  try {
+    setVapidDetails(
+      process.env.VAPID_SUBJECT || "mailto:hello@sendgifto.vercel.app",
+      process.env.VAPID_PUBLIC_KEY,
+      process.env.VAPID_PRIVATE_KEY
+    );
+  } catch (e) {
+  }
+}
+ensureVapidConfigured();
 function missingRequiredEnvironmentVariables() {
   return REQUIRED_ENV_VARS.filter((name) => !process.env[name]?.trim());
 }
@@ -1890,6 +1910,7 @@ app.get("/api/wallets/:wallet/feedback", async (req, res, next) => {
       take: 50,
       select: {
         id: true,
+        recipientName: true,
         feedback: { select: { message: true, reaction: true, rating: true, updatedAt: true } }
       }
     });
@@ -1898,6 +1919,7 @@ app.get("/api/wallets/:wallet/feedback", async (req, res, next) => {
         (transfer) => transfer.feedback ? [
           {
             transferId: transfer.id,
+            recipientName: transfer.recipientName,
             message: transfer.feedback.message,
             reaction: transfer.feedback.reaction,
             rating: transfer.feedback.rating,
@@ -2790,6 +2812,13 @@ async function applyPaystackTransferStatus(input) {
         }
       });
     }
+    if (payoutStatus === "COMPLETED") {
+      void sendPushToAll({
+        title: "Payment completed",
+        body: "A payout has been completed for a gift you sent.",
+        url: "/connect"
+      });
+    }
   });
 }
 async function markPaystackPayoutFailed(payoutId, code) {
@@ -2894,7 +2923,8 @@ async function applyFonbnkOrderStatus(input) {
     }
     const payout = await transaction.payout.findUnique({ where: { id: input.payoutId } });
     if (!payout) return;
-    if (payout.providerEventAt && payout.providerEventAt.getTime() >= input.eventTime.getTime()) return;
+    if (payout.providerEventAt && payout.providerEventAt.getTime() >= input.eventTime.getTime())
+      return;
     const payoutStatus = mapFonbnkStatus(input.status);
     await transaction.payout.update({
       where: { id: payout.id },
@@ -3001,7 +3031,9 @@ async function initiatePayout(payoutId, input, transferId) {
           await applyFonbnkOrderStatus({
             payoutId,
             status: existing.status,
-            eventTime: new Date(existing.updatedAt ?? existing.createdAt ?? (/* @__PURE__ */ new Date()).toISOString()),
+            eventTime: new Date(
+              existing.updatedAt ?? existing.createdAt ?? (/* @__PURE__ */ new Date()).toISOString()
+            ),
             reference: orderParams
           });
           return prisma.payout.findUniqueOrThrow({ where: { id: payoutId } });
@@ -3179,7 +3211,9 @@ async function initiatePayout(payoutId, input, transferId) {
       );
     }
     if (error instanceof PaystackError) {
-      console.error(`Paystack fallback failed status=${error.status} message=${error.message} transferId=${transferId}`);
+      console.error(
+        `Paystack fallback failed status=${error.status} message=${error.message} transferId=${transferId}`
+      );
       await markPaystackPayoutFailed(payoutId, `paystack_http_${error.status}`);
       if (isDevnetOrSandbox) {
         console.warn(
@@ -3290,6 +3324,11 @@ app.post("/api/claims/:slug/payout", async (req, res, next) => {
           where: { id: transfer.id },
           include: { pinVerification: true }
         });
+        void sendPushToAll({
+          title: "Gift claimed",
+          body: "A gift you sent was just claimed.",
+          url: "/connect"
+        });
       }
     }
     if (["PAYOUT_INITIATED", "COMPLETED"].includes(transfer.status)) {
@@ -3331,9 +3370,7 @@ app.post("/api/claims/:slug/payout", async (req, res, next) => {
       transfer.id
     );
     const fonbnkOrder = await fetchFonbnkOrderSummary(result);
-    res.json(
-      fonbnkOrder ? { ...getPayoutState(result), fonbnkOrder } : getPayoutState(result)
-    );
+    res.json(fonbnkOrder ? { ...getPayoutState(result), fonbnkOrder } : getPayoutState(result));
   } catch (error) {
     next(error);
   }
@@ -3511,19 +3548,27 @@ app.post("/api/fonbnk/webhook", async (req, res, next) => {
     const signature = req.header("x-signature") || req.header("x-fonbnk-signature") || "";
     const timestamp = req.header("x-timestamp") || "";
     if (!rawBody || !verifyFonbnkWebhookSignature(rawBody, signature, getFonbnkWebhookSecret())) {
-      return res.status(401).json({ error: { code: "invalid_signature", message: "Fonbnk webhook signature is invalid." } });
+      return res.status(401).json({
+        error: { code: "invalid_signature", message: "Fonbnk webhook signature is invalid." }
+      });
     }
     if (timestamp) {
       const tsMs = Number(timestamp);
       if (!Number.isFinite(tsMs) || Math.abs(Date.now() - tsMs) > 5 * 6e4) {
-        return res.status(400).json({ error: { code: "stale_timestamp", message: "Fonbnk webhook timestamp is invalid or expired." } });
+        return res.status(400).json({
+          error: {
+            code: "stale_timestamp",
+            message: "Fonbnk webhook timestamp is invalid or expired."
+          }
+        });
       }
     }
     const event = fonbnkWebhookSchema.safeParse(req.body);
     if (!event.success) return res.status(200).json({ received: true, ignored: true });
     const orderParams = event.data.data.order.merchantOrderParams;
     const payout = await prisma.payout.findUnique({ where: { idempotencyKey: orderParams } });
-    if (!payout || payout.provider !== "fonbnk") return res.status(200).json({ received: true, ignored: true });
+    if (!payout || payout.provider !== "fonbnk")
+      return res.status(200).json({ received: true, ignored: true });
     const now = /* @__PURE__ */ new Date();
     const eventId = createHash4("sha256").update(rawBody).digest("hex");
     try {
@@ -3592,6 +3637,229 @@ app.post("/api/solana-rpc", async (req, res, next) => {
     next(error);
   }
 });
+app.get("/api/push/status", async (_req, res, next) => {
+  try {
+    if (!isVapidConfigured()) {
+      res.json({ configured: false, publicKey: null, subject: null });
+      return;
+    }
+    res.json({
+      configured: true,
+      publicKey: process.env.VAPID_PUBLIC_KEY,
+      subject: process.env.VAPID_SUBJECT || "mailto:hello@sendgifto.vercel.app"
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+var pushSubscriptionSchema = z2.object({
+  endpoint: z2.string().min(1),
+  keys: z2.object({
+    p256dh: z2.string().optional(),
+    auth: z2.string().optional()
+  }).default({})
+});
+app.post("/api/push/subscribe", async (req, res, next) => {
+  try {
+    assertDatabaseConfigured();
+    const input = pushSubscriptionSchema.safeParse(req.body);
+    if (!input.success) {
+      res.status(400).json({
+        error: { code: "invalid_subscription", message: "Invalid push subscription." }
+      });
+      return;
+    }
+    const { endpoint, keys } = input.data;
+    await prisma.pushSubscription.upsert({
+      where: { endpoint },
+      update: { p256dh: keys.p256dh || null, auth: keys.auth || null },
+      create: { endpoint, p256dh: keys.p256dh || null, auth: keys.auth || null }
+    });
+    res.status(201).json({ ok: true });
+  } catch (error) {
+    next(error);
+  }
+});
+app.delete("/api/push/subscribe", async (req, res, next) => {
+  try {
+    assertDatabaseConfigured();
+    const input = pushSubscriptionSchema.safeParse(req.body);
+    if (!input.success) {
+      res.status(400).json({
+        error: { code: "invalid_subscription", message: "Invalid push subscription." }
+      });
+      return;
+    }
+    await prisma.pushSubscription.deleteMany({ where: { endpoint: input.data.endpoint } });
+    res.json({ ok: true });
+  } catch (error) {
+    next(error);
+  }
+});
+async function sendPushToAll(payload) {
+  if (!isVapidConfigured()) return;
+  try {
+    ensureVapidConfigured();
+  } catch {
+    return;
+  }
+  try {
+    const subs = await prisma.pushSubscription.findMany();
+    const body = JSON.stringify(payload);
+    await Promise.allSettled(
+      subs.map(async (sub) => {
+        try {
+          await sendNotification(
+            {
+              endpoint: sub.endpoint,
+              keys: {
+                p256dh: sub.p256dh || "",
+                auth: sub.auth || ""
+              }
+            },
+            body
+          );
+        } catch (e) {
+          const err = e;
+          if (err.statusCode === 410) {
+            try {
+              await prisma.pushSubscription.delete({ where: { endpoint: sub.endpoint } });
+            } catch {
+            }
+          }
+        }
+      })
+    );
+  } catch {
+  }
+}
+function escapeXml(value) {
+  return value.replace(/[<>&"']/g, "").trim();
+}
+function escapeHtmlAttr(value) {
+  return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function buildOgImageSVG(receiver, sender) {
+  const safeName = escapeXml(receiver).slice(0, 42) || "Friend";
+  const safeSender = sender ? escapeXml(sender).slice(0, 32) : "";
+  const subtitle = safeSender ? `From ${safeSender} \xB7 Claim straight to Mobile Money` : "Claim on Gifto \u2014 straight to Mobile Money, no wallet needed";
+  return `<svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg">
+    <rect width="1200" height="630" fill="#0D0E0E"/>
+    <rect x="44" y="44" width="1112" height="542" rx="36" fill="#141816" stroke="#243129" stroke-width="2"/>
+    <circle cx="600" cy="205" r="84" fill="#C7F464"/>
+    <g transform="translate(562,167) scale(2.4)" fill="none" stroke="#0D0E0E" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7">
+      <rect x="7" y="12" width="18" height="13" rx="2"/>
+      <path d="M16 12v13M7 16h18M16 12h-3.5a2.5 2.5 0 1 1 2.5-2.5V12Zm0 0h3.5a2.5 2.5 0 1 0-2.5-2.5V12Z"/>
+    </g>
+    <text x="600" y="348" font-family="Arial, sans-serif" font-size="24" font-weight="700" letter-spacing="4" fill="#C7F464" text-anchor="middle">PRIVATE GIFT</text>
+    <text x="600" y="425" font-family="Arial, sans-serif" font-size="66" font-weight="700" fill="#F7F7F3" text-anchor="middle">A gift for ${safeName}</text>
+    <text x="600" y="492" font-family="Arial, sans-serif" font-size="28" fill="#B6C2B9" text-anchor="middle">${subtitle}</text>
+  </svg>`;
+}
+app.get("/api/og-image", async (req, res, next) => {
+  try {
+    const receiver = typeof req.query.receiver === "string" && req.query.receiver.trim().length > 0 ? req.query.receiver.trim().slice(0, 60) : "Friend";
+    const sender = typeof req.query.sender === "string" && req.query.sender.trim().length > 0 ? req.query.sender.trim().slice(0, 40) : void 0;
+    const svg = buildOgImageSVG(receiver, sender);
+    const png = await sharp(Buffer.from(svg)).png().toBuffer();
+    res.setHeader("Content-Type", "image/png");
+    res.setHeader("Cache-Control", "public, max-age=86400, stale-while-revalidate=604800");
+    res.setHeader("Content-Length", String(png.length));
+    res.send(png);
+  } catch (error) {
+    next(error);
+  }
+});
+function loadHtmlTemplate() {
+  const candidates = [
+    path.resolve(process.cwd(), "dist", "index.html"),
+    path.resolve(process.cwd(), "index.html")
+  ];
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) {
+      return readFileSync(candidate, "utf8");
+    }
+  }
+  return null;
+}
+function replaceMetaTag(html, attr, key, value) {
+  const safeVal = escapeHtmlAttr(value);
+  const re = new RegExp(
+    `(<meta\\s+[^>]*${attr}="${key}"[^>]*\\bcontent=")[^"]*("[^>]*>)`,
+    "i"
+  );
+  if (re.test(html)) {
+    return html.replace(re, `$1${safeVal}$2`);
+  }
+  const reRev = new RegExp(
+    `(<meta\\s+[^>]*\\bcontent=")[^"]*("[^>]*${attr}="${key}"[^>]*>)`,
+    "i"
+  );
+  if (reRev.test(html)) {
+    return html.replace(reRev, `$1${safeVal}$2`);
+  }
+  return html;
+}
+app.get(["/claim/:claimSlug", "/claim/:claimSlug/*splat", "/gift/:claimSlug", "/gift/:claimSlug/*splat"], async (req, res, next) => {
+  try {
+    const template = loadHtmlTemplate();
+    if (!template) {
+      next();
+      return;
+    }
+    const rawSlug = typeof req.params.claimSlug === "string" ? req.params.claimSlug.trim() : "";
+    let recipientName = "Friend";
+    let senderName = "";
+    let description = "Open this private Gifto link to claim straight to Mobile Money \u2014 no wallet required.";
+    if (rawSlug && Boolean(process.env.DATABASE_URL?.trim())) {
+      try {
+        const tokenHash = hashClaimToken(rawSlug);
+        const claimRecord = await prisma.claimToken.findUnique({
+          where: { tokenHash },
+          select: {
+            transfer: {
+              select: {
+                recipientName: true,
+                senderName: true,
+                amountGhs: true,
+                message: true
+              }
+            }
+          }
+        });
+        const transfer = claimRecord?.transfer;
+        if (transfer) {
+          recipientName = transfer.recipientName || "Friend";
+          senderName = transfer.senderName || "";
+          const notePreview = transfer.message?.trim() ? `\u201C${transfer.message.trim().slice(0, 110)}\u201D \u2014 ` : "";
+          description = `${notePreview}Claim your GH\xA2${Number(transfer.amountGhs).toFixed(2)} gift straight to Mobile Money.`;
+        }
+      } catch {
+      }
+    }
+    const proto = req.headers["x-forwarded-proto"]?.split(",")[0]?.trim() || req.protocol || "https";
+    const host = req.headers["x-forwarded-host"]?.split(",")[0]?.trim() || req.get("host") || "sendgifto.vercel.app";
+    const origin = `${proto}://${host}`;
+    const pageUrl = `${origin}${req.originalUrl}`;
+    const ogImageUrl = `${origin}/api/og-image?receiver=${encodeURIComponent(recipientName)}${senderName ? `&sender=${encodeURIComponent(senderName)}` : ""}`;
+    const title = `Gifto gift for ${recipientName}`;
+    let html = template;
+    html = replaceMetaTag(html, "property", "og:title", title);
+    html = replaceMetaTag(html, "property", "og:description", description);
+    html = replaceMetaTag(html, "property", "og:url", pageUrl);
+    html = replaceMetaTag(html, "property", "og:image", ogImageUrl);
+    html = replaceMetaTag(html, "property", "og:image:alt", `Gifto gift card for ${recipientName}`);
+    html = replaceMetaTag(html, "name", "twitter:title", title);
+    html = replaceMetaTag(html, "name", "twitter:description", description);
+    html = replaceMetaTag(html, "name", "twitter:image", ogImageUrl);
+    html = replaceMetaTag(html, "name", "twitter:image:alt", `Gifto gift card for ${recipientName}`);
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+    res.send(html);
+  } catch (error) {
+    next(error);
+  }
+});
 var errorHandler = (error, _req, res, _next) => {
   if (error instanceof HttpError) {
     res.status(error.status).json({
@@ -3654,10 +3922,8 @@ if (!process.env.VERCEL && !isTestRunner) {
     process.exit(0);
   });
 }
-var server_default = app;
-
-// api/index.ts
-var index_default = server_default;
+var index_default = app;
 export {
-  index_default as default
+  index_default as default,
+  resolvePayoutProvider
 };

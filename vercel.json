@@ -5,6 +5,38 @@
       "destination": "/api"
     },
     {
+      "source": "/claim/(.*)",
+      "destination": "/api"
+    },
+    {
+      "source": "/gift/(.*)",
+      "destination": "/api"
+    },
+    {
+      "source": "/manifest.webmanifest",
+      "destination": "/manifest.webmanifest"
+    },
+    {
+      "source": "/sw.js",
+      "destination": "/sw.js"
+    },
+    {
+      "source": "/icon-192.png",
+      "destination": "/icon-192.png"
+    },
+    {
+      "source": "/icon-512.png",
+      "destination": "/icon-512.png"
+    },
+    {
+      "source": "/icon-maskable-512.png",
+      "destination": "/icon-maskable-512.png"
+    },
+    {
+      "source": "/apple-touch-icon.png",
+      "destination": "/apple-touch-icon.png"
+    },
+    {
       "source": "/llms.txt",
       "destination": "/llms.txt"
     },
@@ -45,7 +77,7 @@
       "destination": "/coingecko.svg"
     },
     {
-      "source": "/((?!api/).*)",
+      "source": "/((?!api/|claim/|gift/|manifest\\.webmanifest|sw\\.js|icon-.*\\.png|apple-touch-icon\\.png|og-image\\.png|favicon\\..*|coingecko\\.svg|robots\\.txt|sitemap\\.xml|llms\\.txt|ai-catalog\\.json|\\.well-known/).*)",
       "destination": "/index.html"
     }
   ]

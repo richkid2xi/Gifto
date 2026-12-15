@@ -5,6 +5,7 @@ to a recipient who can claim the gift and request a Ghana cedi (GH¢) Mobile Mon
 (MoMo) payout — no crypto wallet needed by the recipient.
 
 ### Links & Demo
+
 - **Live App:** https://sendgifto.vercel.app/
 - **YouTube Explainer Video:** https://www.youtube.com/watch?v=3S47uoM9YhU&feature=youtu.be
 - **X Post:** https://x.com/elitechcreative/status/2130231716195516768
@@ -46,6 +47,7 @@ to a recipient who can claim the gift and request a Ghana cedi (GH¢) Mobile Mon
 > A non-crypto recipient can open a private link and cash out to Ghana Mobile Money in under 60 seconds without a wallet, seed phrase, or exchange account.
 
 ### Part 1: Sender Flow (Create & Lock a Gift)
+
 1. **Open the live site** (or local app at `http://localhost:8443`) and click **Launch App** → **Connect Wallet** (Phantom or Solflare on **Solana Devnet** with a small Devnet SOL/USDC balance).
 2. **Step 1 — What (`/app/send`):**
    - Pick **SOL** or **USDC** (CoinGecko live GHS pricing is shown inline).
@@ -59,6 +61,7 @@ to a recipient who can claim the gift and request a Ghana cedi (GH¢) Mobile Mon
    - Copy the generated **private claim link** (and note the 4-digit PIN if enabled).
 
 ### Part 2: Claimer Flow (No Crypto Wallet Required)
+
 1. **Open the claim link** in a fresh tab or mobile browser (`/claim/:id`).
 2. **Unwrap & PIN:** Click **Open gift**. If PIN-protected, enter the 4-digit PIN to reveal the animated gift card and `GH¢` value.
 3. **Enter MoMo Details (`/claim/:id/receive`):**
@@ -69,6 +72,7 @@ to a recipient who can claim the gift and request a Ghana cedi (GH¢) Mobile Mon
    - Watch the live payout steps (`Swapping/routing` → `Sending to MoMo` → `Payment sent`) settle onto a printable/shareable receipt, with an optional thank-you note sent back to the sender's dashboard.
 
 ### How CoinGecko & Solana Power This Flow
+
 - **CoinGecko API (`/simple/price`):** Drives live `SOL/USDC → GHS` conversion on Send, re-quotes at Claim time so recipients see exact cedi payouts, and powers the floating live converter across the app with visible attribution.
 - **Solana (`gifto-escrow` Anchor program):** Locks sender funds on-chain until claimed or reclaimed after expiry (`refund_sol` / `refund_token`).
 - **Jupiter + Fonbnk (+ Paystack fallback):** Normalizes `SOL → USDC` via Jupiter Swap API v2 (Devnet pass-through on Devnet) and routes `GHS` payouts to MTN/Telecel/AT Mobile Money.
@@ -265,8 +269,8 @@ across Gifto (with CoinGecko attribution displayed wherever data appears):
     in GH¢ against off-ramp settlement status and active escrow obligations.
 - **`/coins/{id}/market_chart` (`vs_currency=ghs&days=7`)**:
   - Powers `GET /api/market-insights` to render live 7-day GHS price sparklines
-  and compute 24h volatility route health (`Liquid` vs `Volatile`) on the
-  landing page.
+    and compute 24h volatility route health (`Liquid` vs `Volatile`) on the
+    landing page.
 
 **Attribution**: Every screen that displays CoinGecko-derived prices includes a
 compact link: `Price data by CoinGecko` →
@@ -299,42 +303,42 @@ the last-known prices with a banner rather than breaking the entire quote flow.
 
 ### Environment Requirements
 
-| Variable                                      | Required for                          | How to obtain / purpose                                                                                                                                     |
-|-----------------------------------------------|---------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `DATABASE_URL`                                | API persistence                       | PostgreSQL connection string (e.g. Neon: `postgresql://user:pw@ep-xxx.neon.io:5432/db`). Create the database first, then run `npm run db:generate && npm run db:deploy`. |
-| `SOLANA_RPC_URL`                              | Wallet balances, quotes, escrow, claims | Solana **Devnet** RPC endpoint (e.g. `https://api.devnet.solana.com`). Use the same cluster for the deployed program and wallets.                                                                         |
-| `SOLANA_NETWORK`                              | Solana configuration                  | Set to `devnet`.                                                                                                                                              |
-| `SOLANA_ESCROW_PROGRAM_ID`                    | Escrow creation & settlement          | Public key of the deployed Anchor program. Must match `anchor/target/`, `lib.rs` `declare_id!`, and API config.                                                                               |
-| `SOLANA_ESCROW_AUTHORITY_PUBKEY`              | Escrow settlement                     | Public key of the server authority; must match the on‑chain program configuration.                                                                             |
-| `SOLANA_ESCROW_AUTHORITY_SECRET`              | Escrow settlement                     | **Server‑only** keypair secret. Manage via secret manager; never in frontend vars or source control.                                                                                                          |
-| `SOLANA_TREASURY_PUBKEY`                      | Escrow settlement                     | On‑chain treasury address; must match the deployed program.                                                                                                     |
-| `SOLANA_DEVNET_USDC_MINT`                     | Optional legacy/custom override       | Standard Devnet USDC mint: `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU`. Retained but not required if using the default.                                                                       |
-| `SOLANA_PYTH_MINT`                            | Custom Devnet PYTH only               | Configure a verified custom Devnet mint (the official PYTH mint is Mainnet‑only). Leaving blank disables PYTH sends.                                                                              |
-| `COINGECKO_API_BASE_URL`                      | Live quotes                           | Default `https://pro-api.coingecko.com/api/v3`. Override only if using a custom CoinGecko plan.                                                                                                |
-| `COINGECKO_API_KEY`                           | Live quotes                           | Create a key in the [CoinGecko Developer Dashboard](https://www.coingecko.com/en/api). Required for Pro API access.                                                                                          |
-| `COINGECKO_API_KEY_HEADER`                    | Optional auth‑header override         | Default `x-cg-pro-api-key`. Must match the header used when generating the CoinGecko key.                                                                                                    |
-| `COINGECKO_SOL_ID`, `COINGECKO_USDC_ID`, `COINGECKO_PYTH_ID` | Retired legacy/scaffolding | Application constants in `server/config.ts`; values `solana`, `usd-coin`, `pyth-network`.                                                                                                     |
-| `PAYOUT_PROVIDER`                             | Off-ramp payout routing               | `auto` \| `fonbnk` \| `paystack`. Default `auto`.                                                                                                                                                                         |
-| `FONBNK_BASE_URL`                             | Fonbnk SDK                            | Default `https://sandbox-api.fonbnk.com`.                                                                                                                                                                                 |
-| `FONBNK_CLIENT_ID`                            | Fonbnk quote/order                    | Provided by Fonbnk support after sandbox program setup.                                                                                                                                                                    |
-| `FONBNK_CLIENT_SECRET`                        | Fonbnk quote/order                    | Base64‑decoded to sign HMAC requests. Provided by Fonbnk support after sandbox program setup.                                                                                                 |
-| `FONBNK_WEBHOOK_SECRET`                       | Fonbnk webhook verification           | Base64‑encoded secret for `x-fonbnk-signature` HMAC verification.                                                                                                                                                          |
-| `FONBNK_FALLBACK_TO_PAYSTACK`                 | Fonbnk → Paystack fallback            | `true` (default) or `false`. When `true`, automatic Paystack fallback occurs on recoverable Fonbnk errors.                                                                                                                    |
-| `FONBNK_SENDER_WALLET_ADDRESS`                | Fonbnk sender wallet (public address) | Public Solana address sent as `blockchainWalletAddress`. Must hold at least the quoted `SOLANA_USDC` deposit amount or Fonbnk rejects order creation (`INSUFFICIENT_SENDER_WALLET_BALANCE`). Falls back to the gift sender's wallet when unset. Public address only — never a seed/private key. |
-| `FONBNK_USER_EMAIL`                           | Fonbnk order user email               | Optional override; defaults to `gifto+<phone>@example.com` per payout.                                                                                                                                                           |
-| `FONBNK_USER_IP`                              | Fonbnk order user IP                  | Optional override; defaults to the claim request IP, then `203.0.113.1`.                                                                                                                                                          |
-| `FONBNK_SANDBOX_TRANSACTION_HASH`             | Fonbnk sandbox confirm                | Optional sandbox-only `blockchainTransactionHash` for order confirm; a deterministic hash is generated when unset. Never use on mainnet.                                                                                       |
-| `PAYOUT_SIMULATE_ON_SANDBOX_FALLBACK`         | Devnet payout simulation              | Devnet/sandbox testing only. When `true` (or on Devnet), failed live payouts are marked `sandbox_simulated` locally with no real MoMo payment. Never enable on mainnet.                                                              |
-| `JUPITER_API_KEY`                             | Jupiter Swap API v2                   | Obtain from the [Jupiter Developer Platform](https://developers.jup.ag/portal/gifto/gifto/api-keys).                                                                                                                       |
-| `JUPITER_BASE_URL`                            | Jupiter API base URL                  | Default `https://api.jup.ag/swap/v2`.                                                                                                                                                                                     |
-| `PAYSTACK_SECRET_KEY`                         | Ghana MoMo payout                     | Create test keys at <https://dashboard.paystack.com/>. Keep on the API server only.                                                                                                                                        |
-| `PAYSTACK_BASE_URL`                           | Paystack API                          | Optional override; default `https://api.paystack.co`.                                                                                                                                                                      |
-| `PIN_HASH_SECRET`                             | PIN‑protected gifts                   | Random secret ≥32 chars (e.g. `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`). Server‑only.                                                                                     |
-| `API_PORT`                                    | Local API server                      | Optional; API defaults to port `3001`.                                                                                                                                                                                     |
-| `PORT`                                        | Vite development server               | Optional; Vite defaults to port `8443`.                                                                                                                                                                                    |
-| `FIGMA_PUBLIC_URL`                            | Figma Make hosting                    | Optional public base path when deploying through Figma Make.                                                                                                                                                               |
-| `FIGMA_DEV_SERVER_HOST`                       | Figma Make hosting                    | Optional dev/preview host override.                                                                                                                                                                                        |
-| `VITE_DEMO`                                   | Explicit demo mode                    | Set to `true` only for explicit development demo simulation; leave blank for live/unconfigured behavior.                                                                                                                     |
+| Variable                                                     | Required for                            | How to obtain / purpose                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------ | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                               | API persistence                         | PostgreSQL connection string (e.g. Neon: `postgresql://user:pw@ep-xxx.neon.io:5432/db`). Create the database first, then run `npm run db:generate && npm run db:deploy`.                                                                                                                        |
+| `SOLANA_RPC_URL`                                             | Wallet balances, quotes, escrow, claims | Solana **Devnet** RPC endpoint (e.g. `https://api.devnet.solana.com`). Use the same cluster for the deployed program and wallets.                                                                                                                                                               |
+| `SOLANA_NETWORK`                                             | Solana configuration                    | Set to `devnet`.                                                                                                                                                                                                                                                                                |
+| `SOLANA_ESCROW_PROGRAM_ID`                                   | Escrow creation & settlement            | Public key of the deployed Anchor program. Must match `anchor/target/`, `lib.rs` `declare_id!`, and API config.                                                                                                                                                                                 |
+| `SOLANA_ESCROW_AUTHORITY_PUBKEY`                             | Escrow settlement                       | Public key of the server authority; must match the on‑chain program configuration.                                                                                                                                                                                                              |
+| `SOLANA_ESCROW_AUTHORITY_SECRET`                             | Escrow settlement                       | **Server‑only** keypair secret. Manage via secret manager; never in frontend vars or source control.                                                                                                                                                                                            |
+| `SOLANA_TREASURY_PUBKEY`                                     | Escrow settlement                       | On‑chain treasury address; must match the deployed program.                                                                                                                                                                                                                                     |
+| `SOLANA_DEVNET_USDC_MINT`                                    | Optional legacy/custom override         | Standard Devnet USDC mint: `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU`. Retained but not required if using the default.                                                                                                                                                                      |
+| `SOLANA_PYTH_MINT`                                           | Custom Devnet PYTH only                 | Configure a verified custom Devnet mint (the official PYTH mint is Mainnet‑only). Leaving blank disables PYTH sends.                                                                                                                                                                            |
+| `COINGECKO_API_BASE_URL`                                     | Live quotes                             | Default `https://pro-api.coingecko.com/api/v3`. Override only if using a custom CoinGecko plan.                                                                                                                                                                                                 |
+| `COINGECKO_API_KEY`                                          | Live quotes                             | Create a key in the [CoinGecko Developer Dashboard](https://www.coingecko.com/en/api). Required for Pro API access.                                                                                                                                                                             |
+| `COINGECKO_API_KEY_HEADER`                                   | Optional auth‑header override           | Default `x-cg-pro-api-key`. Must match the header used when generating the CoinGecko key.                                                                                                                                                                                                       |
+| `COINGECKO_SOL_ID`, `COINGECKO_USDC_ID`, `COINGECKO_PYTH_ID` | Retired legacy/scaffolding              | Application constants in `server/config.ts`; values `solana`, `usd-coin`, `pyth-network`.                                                                                                                                                                                                       |
+| `PAYOUT_PROVIDER`                                            | Off-ramp payout routing                 | `auto` \| `fonbnk` \| `paystack`. Default `auto`.                                                                                                                                                                                                                                               |
+| `FONBNK_BASE_URL`                                            | Fonbnk SDK                              | Default `https://sandbox-api.fonbnk.com`.                                                                                                                                                                                                                                                       |
+| `FONBNK_CLIENT_ID`                                           | Fonbnk quote/order                      | Provided by Fonbnk support after sandbox program setup.                                                                                                                                                                                                                                         |
+| `FONBNK_CLIENT_SECRET`                                       | Fonbnk quote/order                      | Base64‑decoded to sign HMAC requests. Provided by Fonbnk support after sandbox program setup.                                                                                                                                                                                                   |
+| `FONBNK_WEBHOOK_SECRET`                                      | Fonbnk webhook verification             | Base64‑encoded secret for `x-fonbnk-signature` HMAC verification.                                                                                                                                                                                                                               |
+| `FONBNK_FALLBACK_TO_PAYSTACK`                                | Fonbnk → Paystack fallback              | `true` (default) or `false`. When `true`, automatic Paystack fallback occurs on recoverable Fonbnk errors.                                                                                                                                                                                      |
+| `FONBNK_SENDER_WALLET_ADDRESS`                               | Fonbnk sender wallet (public address)   | Public Solana address sent as `blockchainWalletAddress`. Must hold at least the quoted `SOLANA_USDC` deposit amount or Fonbnk rejects order creation (`INSUFFICIENT_SENDER_WALLET_BALANCE`). Falls back to the gift sender's wallet when unset. Public address only — never a seed/private key. |
+| `FONBNK_USER_EMAIL`                                          | Fonbnk order user email                 | Optional override; defaults to `gifto+<phone>@example.com` per payout.                                                                                                                                                                                                                          |
+| `FONBNK_USER_IP`                                             | Fonbnk order user IP                    | Optional override; defaults to the claim request IP, then `203.0.113.1`.                                                                                                                                                                                                                        |
+| `FONBNK_SANDBOX_TRANSACTION_HASH`                            | Fonbnk sandbox confirm                  | Optional sandbox-only `blockchainTransactionHash` for order confirm; a deterministic hash is generated when unset. Never use on mainnet.                                                                                                                                                        |
+| `PAYOUT_SIMULATE_ON_SANDBOX_FALLBACK`                        | Devnet payout simulation                | Devnet/sandbox testing only. When `true` (or on Devnet), failed live payouts are marked `sandbox_simulated` locally with no real MoMo payment. Never enable on mainnet.                                                                                                                         |
+| `JUPITER_API_KEY`                                            | Jupiter Swap API v2                     | Obtain from the [Jupiter Developer Platform](https://developers.jup.ag/portal/gifto/gifto/api-keys).                                                                                                                                                                                            |
+| `JUPITER_BASE_URL`                                           | Jupiter API base URL                    | Default `https://api.jup.ag/swap/v2`.                                                                                                                                                                                                                                                           |
+| `PAYSTACK_SECRET_KEY`                                        | Ghana MoMo payout                       | Create test keys at <https://dashboard.paystack.com/>. Keep on the API server only.                                                                                                                                                                                                             |
+| `PAYSTACK_BASE_URL`                                          | Paystack API                            | Optional override; default `https://api.paystack.co`.                                                                                                                                                                                                                                           |
+| `PIN_HASH_SECRET`                                            | PIN‑protected gifts                     | Random secret ≥32 chars (e.g. `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`). Server‑only.                                                                                                                                                              |
+| `API_PORT`                                                   | Local API server                        | Optional; API defaults to port `3001`.                                                                                                                                                                                                                                                          |
+| `PORT`                                                       | Vite development server                 | Optional; Vite defaults to port `8443`.                                                                                                                                                                                                                                                         |
+| `FIGMA_PUBLIC_URL`                                           | Figma Make hosting                      | Optional public base path when deploying through Figma Make.                                                                                                                                                                                                                                    |
+| `FIGMA_DEV_SERVER_HOST`                                      | Figma Make hosting                      | Optional dev/preview host override.                                                                                                                                                                                                                                                             |
+| `VITE_DEMO`                                                  | Explicit demo mode                      | Set to `true` only for explicit development demo simulation; leave blank for live/unconfigured behavior.                                                                                                                                                                                        |
 
 > **Never put `SOLANA_ESCROW_AUTHORITY_SECRET` in a `VITE_` variable.** The sender signs the lock transaction with their connected wallet; the server authority is used only for the configured settlement operation.
 
@@ -349,43 +353,43 @@ environment files.**
 
 ### New `.env` variables added for this off-ramp architecture:
 
-| Variable                      | Required for                          | How to obtain / purpose                                                                                                                                     |
-|-------------------------------|---------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `PAYOUT_PROVIDER`             | Off-ramp payout routing               | `auto` (default) \| `fonbnk` \| `paystack`. Controls which provider handles MoMo payouts.                                                                    |
-| `FONBNK_BASE_URL`             | Fonbnk SDK                            | Default `https://sandbox-api.fonbnk.com`.                                                                                                                                                                                 |
-| `FONBNK_CLIENT_ID`            | Fonbnk quote/order                    | Provided by Fonbnk support after sandbox program setup. Required for `createFonbnkOrder` and `getFonbnkQuote`.                                                |
-| `FONBNK_CLIENT_SECRET`        | Fonbnk quote/order                    | Base64‑decoded to sign HMAC requests (`"${timestamp}:${endpoint}"`). Provided by Fonbnk support after sandbox program setup.                                    |
-| `FONBNK_WEBHOOK_SECRET`       | Fonbnk webhook verification           | Base64‑encoded secret for `x-fonbnk-signature` HMAC verification in `POST /api/fonbnk/webhook`.                                                               |
-| `FONBNK_FALLBACK_TO_PAYSTACK` | Fonbnk → Paystack fallback            | `true` (default) or `false`. When `true`, automatic Paystack fallback occurs on recoverable Fonbnk errors.                                                    |
-| `FONBNK_SENDER_WALLET_ADDRESS` | Fonbnk sender wallet (public address) | Public Solana address sent as `blockchainWalletAddress`; must hold ≥ the quoted `SOLANA_USDC` amount. Falls back to the gift sender's wallet when unset. Public address only. |
-| `FONBNK_USER_EMAIL`           | Fonbnk order user email               | Optional override; defaults to `gifto+<phone>@example.com` per payout.                                                                                         |
-| `FONBNK_USER_IP`              | Fonbnk order user IP                  | Optional override; defaults to the claim request IP, then `203.0.113.1`.                                                                                        |
-| `FONBNK_SANDBOX_TRANSACTION_HASH` | Fonbnk sandbox confirm            | Optional sandbox-only confirm hash; deterministic hash generated when unset.                                                                                      |
-| `PAYOUT_SIMULATE_ON_SANDBOX_FALLBACK` | Devnet payout simulation        | Devnet/sandbox only (`true` enables `sandbox_simulated` completion). Never on mainnet.                                                                            |
-| `JUPITER_API_KEY`             | Jupiter Swap API v2                   | Obtain from the [Jupiter Developer Platform](https://developers.jup.ag/portal/gifto/gifto/api-keys). Required for `getJupiterSwapQuote` + `executeJupiterSwap`. |
-| `JUPITER_BASE_URL`            | Jupiter API base URL                  | Default `https://api.jup.ag/swap/v2`.                                                                                                                                                                                     |
+| Variable                              | Required for                          | How to obtain / purpose                                                                                                                                                       |
+| ------------------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PAYOUT_PROVIDER`                     | Off-ramp payout routing               | `auto` (default) \| `fonbnk` \| `paystack`. Controls which provider handles MoMo payouts.                                                                                     |
+| `FONBNK_BASE_URL`                     | Fonbnk SDK                            | Default `https://sandbox-api.fonbnk.com`.                                                                                                                                     |
+| `FONBNK_CLIENT_ID`                    | Fonbnk quote/order                    | Provided by Fonbnk support after sandbox program setup. Required for `createFonbnkOrder` and `getFonbnkQuote`.                                                                |
+| `FONBNK_CLIENT_SECRET`                | Fonbnk quote/order                    | Base64‑decoded to sign HMAC requests (`"${timestamp}:${endpoint}"`). Provided by Fonbnk support after sandbox program setup.                                                  |
+| `FONBNK_WEBHOOK_SECRET`               | Fonbnk webhook verification           | Base64‑encoded secret for `x-fonbnk-signature` HMAC verification in `POST /api/fonbnk/webhook`.                                                                               |
+| `FONBNK_FALLBACK_TO_PAYSTACK`         | Fonbnk → Paystack fallback            | `true` (default) or `false`. When `true`, automatic Paystack fallback occurs on recoverable Fonbnk errors.                                                                    |
+| `FONBNK_SENDER_WALLET_ADDRESS`        | Fonbnk sender wallet (public address) | Public Solana address sent as `blockchainWalletAddress`; must hold ≥ the quoted `SOLANA_USDC` amount. Falls back to the gift sender's wallet when unset. Public address only. |
+| `FONBNK_USER_EMAIL`                   | Fonbnk order user email               | Optional override; defaults to `gifto+<phone>@example.com` per payout.                                                                                                        |
+| `FONBNK_USER_IP`                      | Fonbnk order user IP                  | Optional override; defaults to the claim request IP, then `203.0.113.1`.                                                                                                      |
+| `FONBNK_SANDBOX_TRANSACTION_HASH`     | Fonbnk sandbox confirm                | Optional sandbox-only confirm hash; deterministic hash generated when unset.                                                                                                  |
+| `PAYOUT_SIMULATE_ON_SANDBOX_FALLBACK` | Devnet payout simulation              | Devnet/sandbox only (`true` enables `sandbox_simulated` completion). Never on mainnet.                                                                                        |
+| `JUPITER_API_KEY`                     | Jupiter Swap API v2                   | Obtain from the [Jupiter Developer Platform](https://developers.jup.ag/portal/gifto/gifto/api-keys). Required for `getJupiterSwapQuote` + `executeJupiterSwap`.               |
+| `JUPITER_BASE_URL`                    | Jupiter API base URL                  | Default `https://api.jup.ag/swap/v2`.                                                                                                                                         |
 
 ### Existing `.env` variables (unchanged)
 
-| Variable                      | Required for                          | How to obtain / purpose                                                                                                                                     |
-|-------------------------------|---------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `DATABASE_URL`                | API persistence                       | PostgreSQL connection string (e.g. Neon: `postgresql://user:pw@ep-xxx.neon.io:5432/db`). Create the database first, then run `npm run db:generate && npm run db:deploy`. |
-| `SOLANA_RPC_URL`              | Wallet balances, quotes, escrow, claims | Solana **Devnet** RPC endpoint (e.g. `https://api.devnet.solana.com`).                                                                                                                                                   |
-| `SOLANA_NETWORK`              | Solana configuration                  | Set to `devnet`.                                                                                                                                              |
-| `SOLANA_ESCROW_PROGRAM_ID`    | Escrow creation & settlement          | Public key of the deployed Anchor program. Must match `anchor/target/`, `lib.rs` `declare_id!`, and API config.                                              |
-| `SOLANA_ESCROW_AUTHORITY_PUBKEY` | Escrow settlement                     | Public key of the server authority; must match the on‑chain program configuration.                                                                            |
-| `SOLANA_ESCROW_AUTHORITY_SECRET` | Escrow settlement                     | **Server‑only** keypair secret. Manage via secret manager; never in frontend vars or source control.                                                                                                          |
-| `SOLANA_TREASURY_PUBKEY`      | Escrow settlement                     | On‑chain treasury address; must match the deployed program.                                                                                                     |
-| `COINGECKO_API_BASE_URL`      | Live quotes                           | Default `https://pro-api.coingecko.com/api/v3`. Override only if using a custom CoinGecko plan.                                                                                                                          |
-| `COINGECKO_API_KEY`           | Live quotes                           | Create a key in the [CoinGecko Developer Dashboard](https://www.coingecko.com/en/api). Required for Pro API access.                                                                                                       |
-| `PAYSTACK_SECRET_KEY`         | Ghana MoMo payout                     | Create test keys at <https://dashboard.paystack.com/>. Keep on the API server only.                                                                                                                                        |
-| `PAYSTACK_BASE_URL`           | Paystack API                          | Optional override; default `https://api.paystack.co`.                                                                                                                                                                      |
-| `PIN_HASH_SECRET`             | PIN‑protected gifts                   | Random secret ≥32 chars (e.g. `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`). Server‑only.                                                                                     |
-| `API_PORT`                    | Local API server                      | Optional; API defaults to port `3001`.                                                                                                                                                                                     |
-| `PORT`                      | Vite development server               | Optional; Vite defaults to port `8443`.                                                                                                                                                                                    |
-| `FIGMA_PUBLIC_URL`            | Figma Make hosting                    | Optional public base path when deploying through Figma Make.                                                                                                                                                               |
-| `FIGMA_DEV_SERVER_HOST`       | Figma Make hosting                    | Optional dev/preview host override.                                                                                                                                                                                        |
-| `VITE_DEMO`                   | Explicit demo mode                    | Set to `true` only for explicit development demo simulation; leave blank for live/unconfigured behavior.                                                                                                                     |
+| Variable                         | Required for                            | How to obtain / purpose                                                                                                                                                  |
+| -------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`                   | API persistence                         | PostgreSQL connection string (e.g. Neon: `postgresql://user:pw@ep-xxx.neon.io:5432/db`). Create the database first, then run `npm run db:generate && npm run db:deploy`. |
+| `SOLANA_RPC_URL`                 | Wallet balances, quotes, escrow, claims | Solana **Devnet** RPC endpoint (e.g. `https://api.devnet.solana.com`).                                                                                                   |
+| `SOLANA_NETWORK`                 | Solana configuration                    | Set to `devnet`.                                                                                                                                                         |
+| `SOLANA_ESCROW_PROGRAM_ID`       | Escrow creation & settlement            | Public key of the deployed Anchor program. Must match `anchor/target/`, `lib.rs` `declare_id!`, and API config.                                                          |
+| `SOLANA_ESCROW_AUTHORITY_PUBKEY` | Escrow settlement                       | Public key of the server authority; must match the on‑chain program configuration.                                                                                       |
+| `SOLANA_ESCROW_AUTHORITY_SECRET` | Escrow settlement                       | **Server‑only** keypair secret. Manage via secret manager; never in frontend vars or source control.                                                                     |
+| `SOLANA_TREASURY_PUBKEY`         | Escrow settlement                       | On‑chain treasury address; must match the deployed program.                                                                                                              |
+| `COINGECKO_API_BASE_URL`         | Live quotes                             | Default `https://pro-api.coingecko.com/api/v3`. Override only if using a custom CoinGecko plan.                                                                          |
+| `COINGECKO_API_KEY`              | Live quotes                             | Create a key in the [CoinGecko Developer Dashboard](https://www.coingecko.com/en/api). Required for Pro API access.                                                      |
+| `PAYSTACK_SECRET_KEY`            | Ghana MoMo payout                       | Create test keys at <https://dashboard.paystack.com/>. Keep on the API server only.                                                                                      |
+| `PAYSTACK_BASE_URL`              | Paystack API                            | Optional override; default `https://api.paystack.co`.                                                                                                                    |
+| `PIN_HASH_SECRET`                | PIN‑protected gifts                     | Random secret ≥32 chars (e.g. `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`). Server‑only.                                       |
+| `API_PORT`                       | Local API server                        | Optional; API defaults to port `3001`.                                                                                                                                   |
+| `PORT`                           | Vite development server                 | Optional; Vite defaults to port `8443`.                                                                                                                                  |
+| `FIGMA_PUBLIC_URL`               | Figma Make hosting                      | Optional public base path when deploying through Figma Make.                                                                                                             |
+| `FIGMA_DEV_SERVER_HOST`          | Figma Make hosting                      | Optional dev/preview host override.                                                                                                                                      |
+| `VITE_DEMO`                      | Explicit demo mode                      | Set to `true` only for explicit development demo simulation; leave blank for live/unconfigured behavior.                                                                 |
 
 > **Never put `SOLANA_ESCROW_AUTHORITY_SECRET` in a `VITE_` variable.** The sender signs the lock transaction with their connected wallet; the server authority is used only for the configured settlement operation.
 
@@ -491,46 +495,45 @@ Devnet/sandbox verification is not production readiness. Before any mainnet
 value moves, complete and verify each item:
 
 - [ ] **Solana mainnet program:** build, audit/review, deploy, and initialize
-  the Anchor escrow program on mainnet-beta; make `SOLANA_ESCROW_PROGRAM_ID`,
-  `SOLANA_ESCROW_AUTHORITY_PUBKEY`, and `SOLANA_TREASURY_PUBKEY` match the
-  deployed program, and point `SOLANA_RPC_URL` at mainnet. Do not merely flip
-  `SOLANA_NETWORK` on the Devnet deployment.
+      the Anchor escrow program on mainnet-beta; make `SOLANA_ESCROW_PROGRAM_ID`,
+      `SOLANA_ESCROW_AUTHORITY_PUBKEY`, and `SOLANA_TREASURY_PUBKEY` match the
+      deployed program, and point `SOLANA_RPC_URL` at mainnet. Do not merely flip
+      `SOLANA_NETWORK` on the Devnet deployment.
 - [ ] **Disable all sandbox simulation:** `SOLANA_NETWORK`/`SOLANA_CLUSTER`
-  must not be `devnet`, and `PAYOUT_SIMULATE_ON_SANDBOX_FALLBACK` must be
-  unset/`false`, so `sandbox_simulated` completion can never fire. Confirm a
-  failed provider payout surfaces as failed/processing, never as a locally
-  faked completion.
+      must not be `devnet`, and `PAYOUT_SIMULATE_ON_SANDBOX_FALLBACK` must be
+      unset/`false`, so `sandbox_simulated` completion can never fire. Confirm a
+      failed provider payout surfaces as failed/processing, never as a locally
+      faked completion.
 - [ ] **CoinGecko production key** configured; stale-price degradation tested.
 - [ ] **Jupiter mainnet:** set `JUPITER_API_KEY` and
-  `JUPITER_BASE_URL=https://api.jup.ag/swap/v2` with non-Devnet cluster
-  config, and verify a real SOL→USDC quote/execute round-trip (including
-  signing/submitting the returned swap transaction) for a small amount.
+      `JUPITER_BASE_URL=https://api.jup.ag/swap/v2` with non-Devnet cluster
+      config, and verify a real SOL→USDC quote/execute round-trip (including
+      signing/submitting the returned swap transaction) for a small amount.
 - [ ] **Fonbnk live credentials:** replace sandbox values with live
-  `FONBNK_CLIENT_ID`/`FONBNK_CLIENT_SECRET` against the live Fonbnk host
-  (not `sandbox-api.fonbnk.com`), complete Fonbnk live project/`create-users`
-  setup, and set `FONBNK_SENDER_WALLET_ADDRESS` to a dedicated, funded
-  mainnet wallet holding at least the quoted `SOLANA_USDC` deposit amount
-  (plus SOL for fees). Verify the balance check passes for a small order
-  without relying on sandbox forced flows.
+      `FONBNK_CLIENT_ID`/`FONBNK_CLIENT_SECRET` against the live Fonbnk host
+      (not `sandbox-api.fonbnk.com`), complete Fonbnk live project/`create-users`
+      setup, and set `FONBNK_SENDER_WALLET_ADDRESS` to a dedicated, funded
+      mainnet wallet holding at least the quoted `SOLANA_USDC` deposit amount
+      (plus SOL for fees). Verify the balance check passes for a small order
+      without relying on sandbox forced flows.
 - [ ] **Real deposit submission:** implement/verify submitting the actual
-  USDC transfer to the Fonbnk order's deposit address and confirming it with
-  its real `blockchainTransactionHash` — today the server only auto-confirms
-  in sandbox forced-flow mode, and a funded live order otherwise waits in
-  `deposit_awaiting`/`deposit_validating` until the deposit lands.
+      USDC transfer to the Fonbnk order's deposit address and confirming it with
+      its real `blockchainTransactionHash` — today the server only auto-confirms
+      in sandbox forced-flow mode, and a funded live order otherwise waits in
+      `deposit_awaiting`/`deposit_validating` until the deposit lands.
 - [ ] **Fonbnk webhook:** register the public webhook URL
-  (`https://<domain>/api/fonbnk/webhook`), set `FONBNK_WEBHOOK_SECRET`, and
-  verify signature validation plus `deposit_expired`/`payout_failed`
-  handling end-to-end.
+      (`https://<domain>/api/fonbnk/webhook`), set `FONBNK_WEBHOOK_SECRET`, and
+      verify signature validation plus `deposit_expired`/`payout_failed`
+      handling end-to-end.
 - [ ] **Paystack fallback readiness (if enabled):** use a Registered
-  Business account with transfers enabled and a funded GHS balance — Starter
-  Business accounts cannot initiate third-party transfers (observed HTTP
-  400) — with the live secret key and webhook
-  (`https://<domain>/api/paystack/webhook`) configured.
+      Business account with transfers enabled and a funded GHS balance — Starter
+      Business accounts cannot initiate third-party transfers (observed HTTP 400) — with the live secret key and webhook
+      (`https://<domain>/api/paystack/webhook`) configured.
 - [ ] **Operations:** production database migrations applied, secrets only
-  in the deployment secret manager (never `VITE_` vars or source control),
-  monitoring/alerting on payout `FAILED`, `deposit_expired`, and
-  rate-limit errors, and a small-value mainnet smoke test reconciled against
-  the Solana explorer, Fonbnk dashboard, and recipient MoMo credit.
+      in the deployment secret manager (never `VITE_` vars or source control),
+      monitoring/alerting on payout `FAILED`, `deposit_expired`, and
+      rate-limit errors, and a small-value mainnet smoke test reconciled against
+      the Solana explorer, Fonbnk dashboard, and recipient MoMo credit.
 
 ---
 
