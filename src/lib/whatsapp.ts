@@ -3,10 +3,9 @@
 export function normalizeGhanaWhatsAppNumber(input: string): string {
   const digits = input.replace(/\D/g, "");
   if (!digits) return "";
-  if (digits.startsWith("233")) return digits;
+  if (digits.startsWith("233") && digits.length >= 12) return digits.slice(0, 12);
   if (digits.startsWith("0") && digits.length === 10) return `233${digits.slice(1)}`;
-  if (digits.startsWith("233")) return digits;
-  // Fallback: treat as-is if already looks like an international number
+  if (!digits.startsWith("0") && digits.length === 9) return `233${digits}`;
   return digits.length >= 10 ? digits : "";
 }
 
@@ -21,11 +20,16 @@ export function buildWhatsAppShareText({
   message?: string | null;
   link: string;
 }): string {
-  const who = sender ? `${sender} → ${recipient}` : recipient;
-  const note = message ? ` “${message}”` : "";
-  return `A Gifto gift for ${who}${note}: ${link}`;
+  const trimmed = message?.trim();
+  if (trimmed) {
+    return `${trimmed}\n\nClaim your Gifto gift here: ${link}`;
+  }
+  const who = sender?.trim() ? `${sender.trim()} → ${recipient}` : recipient;
+  return `A Gifto gift for ${who}: ${link}`;
 }
 
-export function shareOnWhatsApp(text: string) {
-  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+export function shareOnWhatsApp(text: string, phone?: string | null) {
+  const normalized = phone ? normalizeGhanaWhatsAppNumber(phone) : "";
+  const base = normalized ? `https://wa.me/${normalized}` : "https://wa.me/";
+  window.open(`${base}?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
 }

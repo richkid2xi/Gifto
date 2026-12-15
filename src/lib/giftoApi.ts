@@ -52,6 +52,7 @@ export interface LiveGiftFeedback {
 
 export interface LiveWalletFeedback extends LiveGiftFeedback {
   transferId: string;
+  recipientName?: string | null;
 }
 
 export type LiveTransferStatus =
@@ -217,6 +218,17 @@ export function describeSignError(error: unknown): string {
   if (error instanceof Error) {
     if (error.name === "AbortError") {
       return "The wallet transaction timed out. Please try again.";
+    }
+    const lower = error.message.toLowerCase();
+    if (
+      lower.includes("insufficient") ||
+      lower.includes("lamports") ||
+      lower.includes("attempt to debit") ||
+      lower.includes("prior credit") ||
+      lower.includes("custom program error: 0x1") ||
+      lower.includes("transaction failed when it was simulated")
+    ) {
+      return "Your wallet balance is not enough for this gift. Fund your wallet or switch to another asset or wallet.";
     }
     return error.message;
   }

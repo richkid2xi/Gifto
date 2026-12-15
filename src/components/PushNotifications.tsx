@@ -1,23 +1,8 @@
 import { useEffect, useState } from "react";
+import { Bell, Check } from "./Icons";
+import { isIOSDevice, isStandalone } from "../lib/pwa";
 
 type PushStatus = "unsupported" | "default" | "granted" | "denied" | "loading" | "error";
-
-function isIOSDevice(): boolean {
-  if (typeof navigator === "undefined") return false;
-  const ua = navigator.userAgent;
-  return /iPad|iPhone|iPod/.test(ua) || (ua.includes("Mac") && (navigator.maxTouchPoints ?? 0) > 1);
-}
-
-export function isStandalone(): boolean {
-  if (typeof window === "undefined") return false;
-  if (
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(display-mode: standalone)").matches
-  ) {
-    return true;
-  }
-  return (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
-}
 
 export function PushNotifications() {
   const [permission, setPermission] = useState<PushStatus>("loading");
@@ -26,6 +11,7 @@ export function PushNotifications() {
 
   const refreshPermission = async () => {
     if (
+      typeof window === "undefined" ||
       !("Notification" in window) ||
       !("serviceWorker" in navigator) ||
       !("PushManager" in window)
@@ -34,8 +20,7 @@ export function PushNotifications() {
       return;
     }
     try {
-      const perm = Notification.permission;
-      setPermission(perm);
+      setPermission(Notification.permission);
     } catch {
       setPermission("unsupported");
     }
@@ -55,8 +40,7 @@ export function PushNotifications() {
         setError("Push notifications are not supported on this device.");
         return;
       }
-      if ("granted" !== Notification.permission && "default" === Notification.permission) {
-        // eslint-disable-next-line no-alert
+      if (Notification.permission === "default") {
         const result = await Notification.requestPermission();
         if (result !== "granted") {
           setPermission(result);
@@ -81,21 +65,20 @@ export function PushNotifications() {
       const publicKey = statusRes?.publicKey;
       if (!publicKey) {
         setPermission("unsupported");
-        setError("Push is not configured on the server yet.");
+        setError("Push alerts are not configured on the server yet.");
         return;
       }
-      const existing = await reg.pushManager.getSubscription();
-      let sub = existing;
+      let sub = await reg.pushManager.getSubscription();
       if (!sub) {
-        // subscribe with VAPID public key
-        const key = urlSafeKeyToUint8Array(publicKey);
-        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlSafeKeyToUint8Array(publicKey),
+        });
       }
-      const json = sub.toJSON();
       await fetch("/api/push/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(json),
+        body: JSON.stringify(sub.toJSON()),
       });
       setPermission("granted");
     } catch (e) {
@@ -132,47 +115,60 @@ export function PushNotifications() {
   };
 
   if (permission === "loading") {
-    return <p className="inline-warning">Loading notification status…</p>;
+    return <p className="push-note">Checking notification status…</p>;
   }
 
   if (permission === "unsupported") {
     if (isIOSDevice() && !isStandalone()) {
       return (
-        <p className="inline-warning">
-          Install Gifto first (Share → Add to Home Screen), then tap Enable notifications here.
+        <p className="push-note">
+          On iPhone/iPad, install Gifto first (Share → Add to Home Screen), then open the installed
+          app to enable push alerts.
         </p>
       );
     }
-    return <p className="inline-warning">Push notifications are not supported in this browser.</p>;
+    return <p className="push-note">Push notifications are not supported in this browser.</p>;
   }
 
   return (
     <div className="push-settings">
       <p className="push-settings-desc">
-        Get notified when a gift is claimed or a payout completes. We only ask when you tap a button
-        — never automatically on load.
+        Get notified when a gift is claimed or a Mobile Money payout completes.
       </p>
       {permission === "granted" ? (
         <div className="push-actions">
-          <span className="push-status-ok">Notifications enabled</span>
-          <button type="button" className="btn-secondary" onClick={disablePush} disabled={busy}>
+          <span className="push-status-ok">
+            <Check size={14} /> Notifications enabled
+          </span>
+          <button
+            type="button"
+            className="button secondary"
+            onClick={() => void disablePush()}
+            disabled={busy}
+          >
             {busy ? "Disabling…" : "Disable"}
           </button>
         </div>
       ) : (
         <div className="push-actions">
-          <button type="button" className="btn-primary" onClick={enablePush} disabled={busy}>
+          <button
+            type="button"
+            className="button primary"
+            onClick={() => void enablePush()}
+            disabled={busy}
+          >
+            <Bell size={15} />
             {busy ? "Enabling…" : "Enable notifications"}
           </button>
           {permission === "denied" && (
             <span className="push-status-denied">
-              Permission denied — enable it in browser settings.
+              Blocked in browser settings — allow notifications to enable alerts.
             </span>
           )}
         </div>
       )}
       {error && (
-        <p className="inline-warning" role="alert">
+        <p className="push-error" role="alert">
           {error}
         </p>
       )}

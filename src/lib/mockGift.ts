@@ -18,14 +18,14 @@ export type MockGiftDraft = {
   created: boolean;
 };
 
-const storageKey = "gifto:mock-gift-draft";
+const storageKey = "gifto:gift-draft-v2";
 
 const defaultDraft: MockGiftDraft = {
   id: "GFT-2049",
   token: "USDC",
-  amount: 400,
-  recipient: "Ama",
-  message: "For all the ways you show up. Enjoy something nice.",
+  amount: 0,
+  recipient: "",
+  message: "",
   pinProtected: false,
   pinCode: "",
   expiry: "3 days",

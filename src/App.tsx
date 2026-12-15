@@ -97,6 +97,8 @@ import { UI_ENABLED_ASSETS, getUiEnabledAssets, isAssetUiEnabled } from "./lib/t
 
 const supportedGiftAssets: ReadonlyArray<GiftAsset> = UI_ENABLED_ASSETS;
 
+const walletFeedbackCache = new Map<string, LiveWalletFeedback[]>();
+
 function useLiveWalletData() {
   const client = useClient<SolanaClient>();
   const connectedWallet = useConnectedWallet(client);
@@ -120,10 +122,11 @@ function useLiveWalletData() {
     setDataWalletAddress(walletAddress);
     const cachedBalances = walletAddress ? getCachedLiveWalletBalances(walletAddress) : null;
     const cachedTransfers = walletAddress ? getCachedLiveWalletTransfers(walletAddress) : null;
+    const cachedFeedback = walletAddress ? walletFeedbackCache.get(walletAddress) : undefined;
     setBalances(cachedBalances);
     setTransfers(cachedTransfers);
-    setPrivateFeedback([]);
-    setFeedbackLoaded(false);
+    setPrivateFeedback(cachedFeedback ?? []);
+    setFeedbackLoaded(cachedFeedback !== undefined);
     setBalanceError("");
     setTransfersError("");
     setFeedbackError("");
@@ -163,6 +166,17 @@ function useLiveWalletData() {
       .finally(() => {
         if (active) setTransfersLoading(false);
       });
+    getLiveWalletFeedback(walletAddress)
+      .then((response) => {
+        if (active) {
+          walletFeedbackCache.set(walletAddress, response.feedback);
+          setPrivateFeedback(response.feedback);
+          setFeedbackLoaded(true);
+        }
+      })
+      .catch(() => {
+        // Silent check: user can still unlock explicitly via wallet signature
+      });
 
     return () => {
       active = false;
@@ -185,6 +199,7 @@ function useLiveWalletData() {
         await authorizeLiveWalletFeedback(walletAddress, challenge.nonce, signatureBase64);
         response = await getLiveWalletFeedback(walletAddress);
       }
+      walletFeedbackCache.set(walletAddress, response.feedback);
       setPrivateFeedback(response.feedback);
       setFeedbackLoaded(true);
     } catch (error) {
@@ -1356,6 +1371,9 @@ function ConnectPage({ go }: { go: (to: string) => void }) {
             </button>
           ))}
         </div>
+        <div className="connect-install-row">
+          <InstallAppButton label="Install Gifto app" />
+        </div>
         {state === "connecting" && (
           <div className="inline-message">
             <span className="spinner" />
@@ -1380,17 +1398,6 @@ function ConnectPage({ go }: { go: (to: string) => void }) {
         <button className="text-link" onClick={() => setState("not-installed")}>
           Don’t have a wallet?
         </button>
-        <div className="next-note">
-          <strong>What happens next</strong>
-          <ol>
-            <li>You approve the connection</li>
-            <li>Choose what to send</li>
-            <li>Share a private gift link</li>
-          </ol>
-        </div>
-        <small className="security-note">
-          <ShieldCheck size={15} /> Gifto never holds your keys or moves money without approval.
-        </small>
       </section>
     </main>
   );
@@ -1520,6 +1527,8 @@ function AppShell({
   const walletAddress = connectedWallet?.account.address;
   const [supportOpen, setSupportOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [supportEmail, setSupportEmail] = useState("");
+  const [supportTopic, setSupportTopic] = useState("");
   const [supportMessage, setSupportMessage] = useState("");
   useEffect(() => {
     const openSupport = () => setSupportOpen(true);
@@ -1529,6 +1538,8 @@ function AppShell({
   const sendSupport = () => {
     if (!supportMessage.trim()) return;
     setSupportOpen(false);
+    setSupportEmail("");
+    setSupportTopic("");
     setSupportMessage("");
     notify("Message sent", "The Gifto team will reply by email.");
   };
@@ -1674,11 +1685,21 @@ function AppShell({
             </p>
             <label>
               <span>Reply to</span>
-              <input type="email" defaultValue={mockProfile.email} />
+              <input
+                type="email"
+                value={supportEmail}
+                onChange={(event) => setSupportEmail(event.target.value)}
+                placeholder="you@example.com"
+              />
             </label>
             <label>
               <span>Topic</span>
-              <select className="select-control" defaultValue="gift">
+              <select
+                className="select-control"
+                value={supportTopic}
+                onChange={(event) => setSupportTopic(event.target.value)}
+              >
+                <option value="">Select a topic…</option>
                 <option value="gift">A gift or payout</option>
                 <option value="wallet">Wallet connection</option>
                 <option value="account">My account</option>
@@ -1830,23 +1851,38 @@ function getLiveActivityItems(
   transfers: LiveWalletTransfer[],
   feedback: LiveWalletFeedback[] = [],
 ) {
-  const transferEvents = transfers.flatMap((transfer) =>
+  const validTransfers = transfers.filter(
+    (transfer) => transfer.status !== "PREPARING" || Boolean(transfer.transactionSignature),
+  );
+  const transferEvents = validTransfers.flatMap((transfer) =>
     transfer.statusEvents.map((event) => ({
       transferId: transfer.id,
       createdAt: event.createdAt,
       label: getTransferEventLabel(event.toStatus),
-      detail: "",
+      detail: `${formatGhs(Number(transfer.amountGhs))} · ${transfer.asset}`,
+      isFeedback: false as const,
+      reaction: "",
+      rating: 0,
+      feedbackMessage: "",
     })),
   );
   const feedbackEvents = feedback
-    .filter((entry) => transfers.some((transfer) => transfer.id === entry.transferId))
+    .filter((entry) => validTransfers.some((transfer) => transfer.id === entry.transferId))
     .map((entry) => ({
       transferId: entry.transferId,
       createdAt: entry.updatedAt,
-      label: entry.message ? "Recipient sent a thank-you" : "Recipient left feedback",
-      detail: [entry.reaction, entry.rating ? `${entry.rating}/5` : "", entry.message || ""]
-        .filter(Boolean)
-        .join(" · "),
+      label: entry.recipientName
+        ? entry.message
+          ? `${entry.recipientName} sent a thank-you`
+          : `${entry.recipientName} left feedback`
+        : entry.message
+          ? "Recipient sent a thank-you"
+          : "Recipient left feedback",
+      detail: "",
+      isFeedback: true as const,
+      reaction: entry.reaction || "",
+      rating: entry.rating || 0,
+      feedbackMessage: entry.message || "",
     }));
   return [...transferEvents, ...feedbackEvents].sort(
     (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
@@ -2080,13 +2116,16 @@ function Dashboard({ go }: { go: (to: string) => void }) {
             </button>
           </div>
           {walletAddress && (
-            <button className="text-link" onClick={loadPrivateFeedback} disabled={feedbackLoading}>
-              {feedbackLoading
-                ? "Verifying wallet…"
-                : feedbackLoaded
-                  ? "Refresh private feedback"
-                  : "Unlock recipient feedback"}
-            </button>
+            <div className="activity-toolbar">
+              <Button kind="secondary" onClick={loadPrivateFeedback} disabled={feedbackLoading}>
+                <ShieldCheck size={14} />
+                {feedbackLoading
+                  ? "Verifying wallet…"
+                  : feedbackLoaded
+                    ? "Refresh feedback"
+                    : "Unlock recipient feedback"}
+              </Button>
+            </div>
           )}
           {feedbackError && (
             <p className="inline-warning" role="alert">
@@ -2108,17 +2147,30 @@ function Dashboard({ go }: { go: (to: string) => void }) {
           )}
           {!transfersLoading &&
             !transfersError &&
-            latestEvents.map((event) => (
-              <div className="activity-row" key={`${event.transferId}-${event.createdAt}`}>
+            latestEvents.map((event, idx) => (
+              <div className="activity-row" key={`${event.transferId}-${event.createdAt}-${idx}`}>
                 <span className="activity-icon">
-                  <Gift />
+                  {event.isFeedback && event.reaction ? event.reaction : <Gift />}
                 </span>
                 <div>
                   <strong>{event.label}</strong>
-                  <small>
-                    {event.detail ? `${event.detail} · ` : ""}
-                    {formatTransferDate(event.createdAt)}
-                  </small>
+                  {event.isFeedback ? (
+                    <div className="feedback-entry">
+                      {(event.rating > 0 || event.reaction) && (
+                        <span className="feedback-meta">
+                          {event.reaction ? `${event.reaction} ` : ""}
+                          {event.rating > 0 ? `${event.rating}/5` : ""}
+                        </span>
+                      )}
+                      {event.feedbackMessage && <p className="feedback-quote">“{event.feedbackMessage}”</p>}
+                      <small>{formatTransferDate(event.createdAt)}</small>
+                    </div>
+                  ) : (
+                    <small>
+                      {event.detail ? `${event.detail} · ` : ""}
+                      {formatTransferDate(event.createdAt)}
+                    </small>
+                  )}
                 </div>
               </div>
             ))}
@@ -2205,7 +2257,12 @@ function ActivityPage({ go }: { go: (to: string) => void }) {
     loadPrivateFeedback,
     refresh,
   } = useLiveWalletData();
+  const [activityPage, setActivityPage] = useState(1);
   const events = getLiveActivityItems(transfers || [], privateFeedback);
+  const pageSize = 8;
+  const totalPages = Math.max(1, Math.ceil(events.length / pageSize));
+  const safePage = Math.min(activityPage, totalPages);
+  const pagedEvents = events.slice((safePage - 1) * pageSize, safePage * pageSize);
   return (
     <>
       <section className="panel activity-feed event-feed">
@@ -2214,19 +2271,23 @@ function ActivityPage({ go }: { go: (to: string) => void }) {
             <span className="eyebrow">GIFT ACTIVITY</span>
             <h2>Transfers and feedback</h2>
           </div>
-          <button onClick={refresh}>
-            Refresh <RefreshCw size={14} />
-          </button>
+          <div className="panel-title-actions">
+            {walletAddress && (
+              <Button kind="secondary" onClick={loadPrivateFeedback} disabled={feedbackLoading}>
+                <ShieldCheck size={14} />
+                {feedbackLoading
+                  ? "Verifying wallet…"
+                  : feedbackLoaded
+                    ? "Refresh feedback"
+                    : "Unlock recipient feedback"}
+              </Button>
+            )}
+            <Button kind="secondary" onClick={refresh}>
+              <RefreshCw size={14} />
+              Refresh transfers
+            </Button>
+          </div>
         </div>
-        {walletAddress && (
-          <button className="text-link" onClick={loadPrivateFeedback} disabled={feedbackLoading}>
-            {feedbackLoading
-              ? "Verifying wallet…"
-              : feedbackLoaded
-                ? "Refresh private feedback"
-                : "Unlock recipient feedback"}
-          </button>
-        )}
         {feedbackError && (
           <p className="inline-warning" role="alert">
             {feedbackError}
@@ -2260,25 +2321,61 @@ function ActivityPage({ go }: { go: (to: string) => void }) {
         )}
         {!transfersLoading &&
           !transfersError &&
-          events.map((event) => (
+          pagedEvents.map((event, idx) => (
             <button
               className="activity-row"
-              key={`${event.transferId}-${event.createdAt}`}
+              key={`${event.transferId}-${event.createdAt}-${idx}`}
               onClick={() => go(`/app/gifts/${event.transferId}`)}
             >
               <span className="activity-icon">
-                <Gift />
+                {event.isFeedback && event.reaction ? event.reaction : <Gift />}
               </span>
               <span>
                 <strong>{event.label}</strong>
-                <small>
-                  {formatTransferDate(event.createdAt)} · {event.transferId}
-                  {event.detail ? ` · ${event.detail}` : ""}
-                </small>
+                {event.isFeedback ? (
+                  <span className="feedback-entry">
+                    {(event.rating > 0 || event.reaction) && (
+                      <span className="feedback-meta">
+                        {event.reaction ? `${event.reaction} ` : ""}
+                        {event.rating > 0 ? `${event.rating}/5` : ""}
+                      </span>
+                    )}
+                    {event.feedbackMessage && (
+                      <span className="feedback-quote">“{event.feedbackMessage}”</span>
+                    )}
+                    <small>{formatTransferDate(event.createdAt)}</small>
+                  </span>
+                ) : (
+                  <small>
+                    {formatTransferDate(event.createdAt)}
+                    {event.detail ? ` · ${event.detail}` : ""}
+                  </small>
+                )}
               </span>
               <ArrowRight size={16} />
             </button>
           ))}
+        {!transfersLoading && !transfersError && events.length > pageSize && (
+          <div className="pagination-bar">
+            <Button
+              kind="secondary"
+              disabled={safePage <= 1}
+              onClick={() => setActivityPage((p) => Math.max(1, p - 1))}
+            >
+              Previous
+            </Button>
+            <span>
+              Page {safePage} of {totalPages}
+            </span>
+            <Button
+              kind="secondary"
+              disabled={safePage >= totalPages}
+              onClick={() => setActivityPage((p) => Math.min(totalPages, p + 1))}
+            >
+              Next
+            </Button>
+          </div>
+        )}
       </section>
     </>
   );
@@ -2337,7 +2434,7 @@ function SendWhat({
   const selected = supportedGiftAssets.includes(draft.token as GiftAsset)
     ? draft.token
     : supportedGiftAssets[0];
-  const [amountInput, setAmountInput] = useState(() => String(draft.amount));
+  const [amountInput, setAmountInput] = useState(() => (draft.amount > 0 ? String(draft.amount) : ""));
   const updateAmount = (value: string) => {
     const normalized = normalizeAmountInput(value);
     setAmountInput(normalized);
@@ -2399,6 +2496,8 @@ function SendWhat({
           type="text"
           inputMode="decimal"
           aria-label="Gift amount in Ghana cedis"
+          placeholder="0.00"
+          required
           value={amountInput}
           onChange={(event) => updateAmount(event.target.value)}
         />
@@ -2409,6 +2508,7 @@ function SendWhat({
           <span>Who is it for?</span>
           <input
             placeholder="e.g. Ama"
+            required
             value={draft.recipient}
             onChange={(event) => onDraftChange({ recipient: event.target.value })}
           />
@@ -2594,6 +2694,7 @@ function SendReview({
   const client = useClient<SolanaClient>();
   const connectedWallet = useConnectedWallet(client);
   const walletAddress = connectedWallet?.account.address;
+  const { balances } = useLiveWalletData();
   const asset =
     draft.token === "SOL" || draft.token === "USDC" || draft.token === "PYTH"
       ? isAssetUiEnabled(draft.token)
@@ -2657,6 +2758,22 @@ function SendReview({
     : 0;
   const quoteIsCurrent = Boolean(liveQuote && quoteSecondsRemaining > 0);
   const refreshQuote = () => setQuoteRefresh((current) => current + 1);
+  const matchingToken = balances?.tokens.find((t) => t.asset === asset);
+  const requiredTokenAmount = liveQuote
+    ? Number(liveQuote.amountToken) + (asset === "SOL" ? 0.002 : 0)
+    : 0;
+  const hasInsufficientBalance = Boolean(
+    liveQuote && matchingToken && Number(matchingToken.balance) < requiredTokenAmount,
+  );
+  useEffect(() => {
+    if (hasInsufficientBalance && matchingToken && liveQuote) {
+      notify(
+        "Insufficient wallet balance",
+        `Your wallet balance (${matchingToken.balance} ${asset}) is not enough for this gift (${liveQuote.amountToken} ${asset}). Fund your wallet or switch to another asset or wallet.`,
+        "error",
+      );
+    }
+  }, [hasInsufficientBalance, matchingToken?.balance, liveQuote?.amountToken, asset]);
 
   const sign = async () => {
     if (!connectedWallet?.signer || !walletAddress || !asset) {
@@ -2872,6 +2989,7 @@ function SendReview({
           disabled={
             signing ||
             quoteLoading ||
+            hasInsufficientBalance ||
             (!pendingSignature && !preparedTransfer && !quoteIsCurrent) ||
             !connectedWallet?.signer
           }
@@ -3018,9 +3136,9 @@ function GiftsPage({ go }: { go: (to: string) => void }) {
     useLiveWalletData();
   const [filter, setFilter] = useState("All");
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const filters = [
     "All",
-    "Preparing",
     "Locked",
     "Claimed",
     "Payout pending",
@@ -3029,13 +3147,20 @@ function GiftsPage({ go }: { go: (to: string) => void }) {
     "Refunded",
     "Failed",
   ];
-  const filtered = (transfers || []).filter((transfer) => {
+  const validTransfers = (transfers || []).filter(
+    (transfer) => transfer.status !== "PREPARING" || Boolean(transfer.transactionSignature),
+  );
+  const filtered = validTransfers.filter((transfer) => {
     const matchesStatus = filter === "All" || getLiveTransferStatus(transfer) === filter;
     const matchesSearch = `${transfer.id} ${transfer.asset}`
       .toLowerCase()
       .includes(search.toLowerCase());
     return matchesStatus && matchesSearch;
   });
+  const pageSize = 8;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pagedTransfers = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
   return (
     <>
       <PageHeading
@@ -3071,9 +3196,12 @@ function GiftsPage({ go }: { go: (to: string) => void }) {
             />
           </label>
         </div>
-        <button className="text-link" onClick={refresh}>
-          Refresh transfers
-        </button>
+        <div className="gifts-toolbar">
+          <Button kind="secondary" onClick={refresh}>
+            <RefreshCw size={14} />
+            Refresh transfers
+          </Button>
+        </div>
         {!walletAddress && (
           <EmptyState
             title="Connect a wallet"
@@ -3092,7 +3220,30 @@ function GiftsPage({ go }: { go: (to: string) => void }) {
           </p>
         )}
         {walletAddress && !transfersLoading && !transfersError && filtered.length > 0 && (
-          <LiveTransferRows rows={filtered} go={go} />
+          <>
+            <LiveTransferRows rows={pagedTransfers} go={go} />
+            {filtered.length > pageSize && (
+              <div className="pagination-bar">
+                <Button
+                  kind="secondary"
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  Previous
+                </Button>
+                <span>
+                  Page {safePage} of {totalPages}
+                </span>
+                <Button
+                  kind="secondary"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                >
+                  Next
+                </Button>
+              </div>
+            )}
+          </>
         )}
         {walletAddress && !transfersLoading && !transfersError && filtered.length === 0 && (
           <EmptyState
@@ -3459,9 +3610,6 @@ function SettingsPage({ go }: { go: (to: string) => void }) {
         title="Settings"
         text="Keep Gifto working the way you like."
       />
-      <div className="settings-install-row">
-        <InstallAppButton />
-      </div>
       <div className="settings-layout">
         <section className="panel settings-card">
           <h2>Connected wallet</h2>
@@ -3488,6 +3636,13 @@ function SettingsPage({ go }: { go: (to: string) => void }) {
         <section className="panel settings-card">
           <h2>Notifications</h2>
           <PushNotifications />
+        </section>
+        <section className="panel settings-card">
+          <h2>Install app</h2>
+          <p className="install-card-desc">
+            Install Gifto to your home screen for quick access straight to your wallet connect hub.
+          </p>
+          <InstallAppButton />
         </section>
         <section className="panel settings-card">
           <h2>Gift defaults</h2>
@@ -3768,6 +3923,7 @@ function AppContent() {
   const client = useClient<SolanaClient>();
   const connectedWallet = useConnectedWallet(client);
   const walletAddress = connectedWallet?.account.address;
+  const { balances } = useLiveWalletData();
   const [dark, setDark] = useState(false);
   const [giftDraft, setGiftDraft] = useState<MockGiftDraft>(() => readMockGiftDraft());
   const [createdTransfer, setCreatedTransfer] = useState<PreparedTransfer | null>(null);

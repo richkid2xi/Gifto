@@ -1,5 +1,7 @@
 import "dotenv/config";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 import express, { type ErrorRequestHandler, type Request, type Response } from "express";
 import { Prisma, PrismaClient, type TransferAsset } from "@prisma/client";
 import { sendNotification, setVapidDetails } from "web-push";
@@ -1028,6 +1030,7 @@ app.get("/api/wallets/:wallet/feedback", async (req, res, next) => {
       take: 50,
       select: {
         id: true,
+        recipientName: true,
         feedback: { select: { message: true, reaction: true, rating: true, updatedAt: true } },
       },
     });
@@ -1037,6 +1040,7 @@ app.get("/api/wallets/:wallet/feedback", async (req, res, next) => {
           ? [
               {
                 transferId: transfer.id,
+                recipientName: transfer.recipientName,
                 message: transfer.feedback.message,
                 reaction: transfer.feedback.reaction,
                 rating: transfer.feedback.rating,
@@ -3178,17 +3182,35 @@ async function sendPushToAll(payload: {
   }
 }
 
-function buildOgImageSVG(receiver: string) {
-  const safeName = receiver.replace(/[<>&"']/g, "").slice(0, 60) || "Friend";
+function escapeXml(value: string) {
+  return value.replace(/[<>&"']/g, "").trim();
+}
+
+function escapeHtmlAttr(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function buildOgImageSVG(receiver: string, sender?: string) {
+  const safeName = escapeXml(receiver).slice(0, 42) || "Friend";
+  const safeSender = sender ? escapeXml(sender).slice(0, 32) : "";
+  const subtitle = safeSender
+    ? `From ${safeSender} · Claim straight to Mobile Money`
+    : "Claim on Gifto — straight to Mobile Money, no wallet needed";
   return `<svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg">
     <rect width="1200" height="630" fill="#0D0E0E"/>
-    <circle cx="600" cy="235" r="105" fill="#C7F464"/>
-    <g transform="translate(552,188) scale(3)" fill="none" stroke="#0D0E0E" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6">
+    <rect x="44" y="44" width="1112" height="542" rx="36" fill="#141816" stroke="#243129" stroke-width="2"/>
+    <circle cx="600" cy="205" r="84" fill="#C7F464"/>
+    <g transform="translate(562,167) scale(2.4)" fill="none" stroke="#0D0E0E" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7">
       <rect x="7" y="12" width="18" height="13" rx="2"/>
       <path d="M16 12v13M7 16h18M16 12h-3.5a2.5 2.5 0 1 1 2.5-2.5V12Zm0 0h3.5a2.5 2.5 0 1 0-2.5-2.5V12Z"/>
     </g>
-    <text x="600" y="445" font-family="Arial, sans-serif" font-size="64" font-weight="700" fill="#F7F7F3" text-anchor="middle">A gift for ${safeName}</text>
-    <text x="600" y="515" font-family="Arial, sans-serif" font-size="30" fill="#C7F464" text-anchor="middle">Claim on Gifto — money to mobile money, no wallet needed</text>
+    <text x="600" y="348" font-family="Arial, sans-serif" font-size="24" font-weight="700" letter-spacing="4" fill="#C7F464" text-anchor="middle">PRIVATE GIFT</text>
+    <text x="600" y="425" font-family="Arial, sans-serif" font-size="66" font-weight="700" fill="#F7F7F3" text-anchor="middle">A gift for ${safeName}</text>
+    <text x="600" y="492" font-family="Arial, sans-serif" font-size="28" fill="#B6C2B9" text-anchor="middle">${subtitle}</text>
   </svg>`;
 }
 
@@ -3198,12 +3220,116 @@ app.get("/api/og-image", async (req, res, next) => {
       typeof req.query.receiver === "string" && req.query.receiver.trim().length > 0
         ? req.query.receiver.trim().slice(0, 60)
         : "Friend";
-    const svg = buildOgImageSVG(receiver);
+    const sender =
+      typeof req.query.sender === "string" && req.query.sender.trim().length > 0
+        ? req.query.sender.trim().slice(0, 40)
+        : undefined;
+    const svg = buildOgImageSVG(receiver, sender);
     const png = await sharp(Buffer.from(svg)).png().toBuffer();
     res.setHeader("Content-Type", "image/png");
     res.setHeader("Cache-Control", "public, max-age=86400, stale-while-revalidate=604800");
     res.setHeader("Content-Length", String(png.length));
     res.send(png);
+  } catch (error) {
+    next(error);
+  }
+});
+
+function loadHtmlTemplate(): string | null {
+  const candidates = [
+    path.resolve(process.cwd(), "dist", "index.html"),
+    path.resolve(process.cwd(), "index.html"),
+  ];
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) {
+      return readFileSync(candidate, "utf8");
+    }
+  }
+  return null;
+}
+
+function replaceMetaTag(html: string, attr: "property" | "name", key: string, value: string): string {
+  const safeVal = escapeHtmlAttr(value);
+  const re = new RegExp(
+    `(<meta\\s+[^>]*${attr}="${key}"[^>]*\\bcontent=")[^"]*("[^>]*>)`,
+    "i",
+  );
+  if (re.test(html)) {
+    return html.replace(re, `$1${safeVal}$2`);
+  }
+  const reRev = new RegExp(
+    `(<meta\\s+[^>]*\\bcontent=")[^"]*("[^>]*${attr}="${key}"[^>]*>)`,
+    "i",
+  );
+  if (reRev.test(html)) {
+    return html.replace(reRev, `$1${safeVal}$2`);
+  }
+  return html;
+}
+
+app.get(["/claim/:claimSlug", "/claim/:claimSlug/*splat", "/gift/:claimSlug", "/gift/:claimSlug/*splat"], async (req, res, next) => {
+  try {
+    const template = loadHtmlTemplate();
+    if (!template) {
+      next();
+      return;
+    }
+    const rawSlug = typeof req.params.claimSlug === "string" ? req.params.claimSlug.trim() : "";
+    let recipientName = "Friend";
+    let senderName = "";
+    let description = "Open this private Gifto link to claim straight to Mobile Money — no wallet required.";
+
+    if (rawSlug && Boolean(process.env.DATABASE_URL?.trim())) {
+      try {
+        const tokenHash = hashClaimToken(rawSlug);
+        const claimRecord = await prisma.claimToken.findUnique({
+          where: { tokenHash },
+          select: {
+            transfer: {
+              select: {
+                recipientName: true,
+                senderName: true,
+                amountGhs: true,
+                message: true,
+              },
+            },
+          },
+        });
+        const transfer = claimRecord?.transfer;
+        if (transfer) {
+          recipientName = transfer.recipientName || "Friend";
+          senderName = transfer.senderName || "";
+          const notePreview = transfer.message?.trim() ? `“${transfer.message.trim().slice(0, 110)}” — ` : "";
+          description = `${notePreview}Claim your GH¢${Number(transfer.amountGhs).toFixed(2)} gift straight to Mobile Money.`;
+        }
+      } catch {
+        // Fallback cleanly to default recipient metadata
+      }
+    }
+
+    const proto = (req.headers["x-forwarded-proto"] as string)?.split(",")[0]?.trim() || req.protocol || "https";
+    const host = (req.headers["x-forwarded-host"] as string)?.split(",")[0]?.trim() || req.get("host") || "sendgifto.vercel.app";
+    const origin = `${proto}://${host}`;
+    const pageUrl = `${origin}${req.originalUrl}`;
+    const ogImageUrl = `${origin}/api/og-image?receiver=${encodeURIComponent(recipientName)}${
+      senderName ? `&sender=${encodeURIComponent(senderName)}` : ""
+    }`;
+    const title = `Gifto gift for ${recipientName}`;
+
+    let html = template;
+    html = replaceMetaTag(html, "property", "og:title", title);
+    html = replaceMetaTag(html, "property", "og:description", description);
+    html = replaceMetaTag(html, "property", "og:url", pageUrl);
+    html = replaceMetaTag(html, "property", "og:image", ogImageUrl);
+    html = replaceMetaTag(html, "property", "og:image:alt", `Gifto gift card for ${recipientName}`);
+    html = replaceMetaTag(html, "name", "twitter:title", title);
+    html = replaceMetaTag(html, "name", "twitter:description", description);
+    html = replaceMetaTag(html, "name", "twitter:image", ogImageUrl);
+    html = replaceMetaTag(html, "name", "twitter:image:alt", `Gifto gift card for ${recipientName}`);
+
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+    res.send(html);
   } catch (error) {
     next(error);
   }
