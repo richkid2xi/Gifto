@@ -32,6 +32,9 @@ import {
   WalletCards,
   X,
 } from "./components/Icons";
+import { InstallAppButton } from "./components/InstallAppButton";
+import { PushNotifications } from "./components/PushNotifications";
+import { buildWhatsAppShareText, shareOnWhatsApp } from "./lib/whatsapp";
 import { QRCodeCanvas } from "qrcode.react";
 import { copyToClipboard } from "./lib/clipboard";
 import {
@@ -229,14 +232,6 @@ async function copyAndNotify(value: string, message: string, detail = "") {
     );
     return false;
   }
-}
-
-function shareOnWhatsApp(message: string) {
-  window.open(
-    `https://wa.me/?text=${encodeURIComponent(message)}`,
-    "_blank",
-    "noopener,noreferrer",
-  );
 }
 
 function formatGhs(value: number) {
@@ -858,6 +853,9 @@ function Landing({
             >
               See how it works
             </Button>
+          </div>
+          <div className="hero-install">
+            <InstallAppButton />
           </div>
           <div className="hero-proof">
             <div className="avatar-stack">
@@ -2953,7 +2951,15 @@ function LinkReady({
           </div>
           <Button
             className="full whatsapp"
-            onClick={() => shareOnWhatsApp(`A Gifto gift for ${draft.recipient}: ${giftUrl}`)}
+            onClick={() =>
+              shareOnWhatsApp(
+                buildWhatsAppShareText({
+                  recipient: draft.recipient,
+                  message: draft.message,
+                  link: giftUrl,
+                }),
+              )
+            }
           >
             <MessageCircle />
             Share on WhatsApp
@@ -3453,6 +3459,9 @@ function SettingsPage({ go }: { go: (to: string) => void }) {
         title="Settings"
         text="Keep Gifto working the way you like."
       />
+      <div className="settings-install-row">
+        <InstallAppButton />
+      </div>
       <div className="settings-layout">
         <section className="panel settings-card">
           <h2>Connected wallet</h2>
@@ -3475,6 +3484,10 @@ function SettingsPage({ go }: { go: (to: string) => void }) {
               {walletAddress ? "Disconnect" : "Connect wallet"}
             </Button>
           </div>
+        </section>
+        <section className="panel settings-card">
+          <h2>Notifications</h2>
+          <PushNotifications />
         </section>
         <section className="panel settings-card">
           <h2>Gift defaults</h2>

@@ -176,8 +176,12 @@ test("isRecoverableFonbnkError: regular Error", () => {
 test("verifyFonbnkWebhookSignature: inline logic verification (matches imported function)", () => {
   const secret = "base64secret==";
   const rawBody = Buffer.from('{"event":"payout_successful"}');
-  const signature = createHmac("sha256", Buffer.from(secret, "base64")).update(rawBody).digest("base64");
-  const expected = createHmac("sha256", Buffer.from(secret, "base64")).update(rawBody).digest("base64");
+  const signature = createHmac("sha256", Buffer.from(secret, "base64"))
+    .update(rawBody)
+    .digest("base64");
+  const expected = createHmac("sha256", Buffer.from(secret, "base64"))
+    .update(rawBody)
+    .digest("base64");
   const expectedBuf = Buffer.from(expected, "base64");
   const receivedBuf = Buffer.from(signature, "base64");
   assert.equal(expected === signature, true);
@@ -198,7 +202,9 @@ test("verifyFonbnkWebhookSignature: valid hex(shared-secret) signature returns t
 test("verifyFonbnkWebhookSignature: legacy base64 HMAC signature still accepted", () => {
   const secret = "d2ViaG9vay1zZWNyZXQ=";
   const rawBody = Buffer.from('{"event":"order-status-change"}');
-  const signature = createHmac("sha256", Buffer.from(secret, "base64")).update(rawBody).digest("base64");
+  const signature = createHmac("sha256", Buffer.from(secret, "base64"))
+    .update(rawBody)
+    .digest("base64");
   assert.equal(verifyFonbnkWebhookSignature(rawBody, signature, secret), true);
 });
 

@@ -97,14 +97,8 @@ test("Jupiter: Mainnet GET /order quote and POST /execute flow with x-api-key", 
         "https://jupiter.test/execute",
       ],
     );
-    assert.equal(
-      new Headers(requests[0].init?.headers).get("x-api-key"),
-      "test-jupiter-key",
-    );
-    assert.equal(
-      new Headers(requests[1].init?.headers).get("x-api-key"),
-      "test-jupiter-key",
-    );
+    assert.equal(new Headers(requests[0].init?.headers).get("x-api-key"), "test-jupiter-key");
+    assert.equal(new Headers(requests[1].init?.headers).get("x-api-key"), "test-jupiter-key");
   } finally {
     restoreFetch();
     restoreEnv();
@@ -117,13 +111,10 @@ test("Jupiter: Devnet (SOLANA_CLUSTER=devnet) triggers simulated pass-through wi
     JUPITER_API_KEY: "test-key",
   });
   let fetchCalled = false;
-  const restoreFetch = replaceGlobal(
-    "fetch",
-    async () => {
-      fetchCalled = true;
-      return new Response(JSON.stringify({}), { status: 200 });
-    },
-  );
+  const restoreFetch = replaceGlobal("fetch", async () => {
+    fetchCalled = true;
+    return new Response(JSON.stringify({}), { status: 200 });
+  });
 
   try {
     const result = await swapSolToUsdc(1_000_000_000n, "11111111111111111111111111111111");
@@ -142,13 +133,10 @@ test("Jupiter: SOLANA_NETWORK=devnet also triggers simulated pass-through", asyn
     JUPITER_API_KEY: "test-key",
   });
   let fetchCalled = false;
-  const restoreFetch = replaceGlobal(
-    "fetch",
-    async () => {
-      fetchCalled = true;
-      return new Response(JSON.stringify({}), { status: 200 });
-    },
-  );
+  const restoreFetch = replaceGlobal("fetch", async () => {
+    fetchCalled = true;
+    return new Response(JSON.stringify({}), { status: 200 });
+  });
 
   try {
     const result = await swapSolToUsdc(500_000_000n, "11111111111111111111111111111111");
@@ -167,13 +155,10 @@ test("Jupiter: missing JUPITER_API_KEY on mainnet triggers simulated pass-throug
     JUPITER_API_KEY: undefined,
   });
   let fetchCalled = false;
-  const restoreFetch = replaceGlobal(
-    "fetch",
-    async () => {
-      fetchCalled = true;
-      return new Response(JSON.stringify({}), { status: 200 });
-    },
-  );
+  const restoreFetch = replaceGlobal("fetch", async () => {
+    fetchCalled = true;
+    return new Response(JSON.stringify({}), { status: 200 });
+  });
 
   try {
     const result = await swapSolToUsdc(2_000_000_000n, "11111111111111111111111111111111");
@@ -192,12 +177,9 @@ test("Jupiter: getJupiterSwapQuote throws JupiterUnavailableError on network fai
     JUPITER_BASE_URL: "https://jupiter.test",
     SOLANA_CLUSTER: "mainnet-beta",
   });
-  const restoreFetch = replaceGlobal(
-    "fetch",
-    async () => {
-      throw new Error("Network error");
-    },
-  );
+  const restoreFetch = replaceGlobal("fetch", async () => {
+    throw new Error("Network error");
+  });
 
   try {
     await assert.rejects(
@@ -246,12 +228,9 @@ test("Jupiter: executeJupiterSwap throws JupiterUnavailableError on network fail
     JUPITER_BASE_URL: "https://jupiter.test",
     SOLANA_CLUSTER: "mainnet-beta",
   });
-  const restoreFetch = replaceGlobal(
-    "fetch",
-    async () => {
-      throw new Error("Network error");
-    },
-  );
+  const restoreFetch = replaceGlobal("fetch", async () => {
+    throw new Error("Network error");
+  });
 
   try {
     await assert.rejects(

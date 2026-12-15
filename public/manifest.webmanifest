@@ -1,0 +1,31 @@
+{
+  "name": "Gifto — Send Crypto Gifts",
+  "short_name": "Gifto",
+  "description": "Send crypto gifts by link. Recipients claim Ghana cedis straight to MoMo — no wallet needed.",
+  "start_url": "/connect",
+  "scope": "/connect",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0D0E0E",
+  "theme_color": "#0D0E0E",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -2,6 +2,7 @@ import "dotenv/config";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import express, { type ErrorRequestHandler, type Request, type Response } from "express";
 import { Prisma, PrismaClient, type TransferAsset } from "@prisma/client";
+import { sendNotification, setVapidDetails } from "web-push";
 import { address } from "@solana/kit";
 import { z } from "zod";
 import {
@@ -57,17 +58,11 @@ import {
   validateGhanaMomoQuote,
   type FonbnkOrder,
 } from "./fonbnk";
-import {
-  isFonbnkConfigured,
-  assertFonbnkConfigured,
-  getFonbnkWebhookSecret,
-} from "./fonbnkConfig";
-import {
-  getJupiterConfig,
-  isJupiterConfigured,
-} from "./jupiterConfig";
+import { isFonbnkConfigured, assertFonbnkConfigured, getFonbnkWebhookSecret } from "./fonbnkConfig";
+import { getJupiterConfig, isJupiterConfigured } from "./jupiterConfig";
 import { swapSolToUsdc } from "./jupiter";
 import { createWalletFeedbackMessage, verifyWalletMessageSignature } from "./walletFeedback";
+import sharp from "sharp";
 
 const prisma = new PrismaClient();
 const app = express();
@@ -93,6 +88,24 @@ const REQUIRED_ENV_VARS = [
   "SOLANA_ESCROW_PROGRAM_ID",
   "SOLANA_PYTH_MINT",
 ] as const;
+
+function isVapidConfigured(): boolean {
+  return Boolean(process.env.VAPID_PUBLIC_KEY?.trim() && process.env.VAPID_PRIVATE_KEY?.trim());
+}
+
+function ensureVapidConfigured(): void {
+  if (!isVapidConfigured()) return;
+  try {
+    setVapidDetails(
+      (process.env.VAPID_SUBJECT || "mailto:hello@sendgifto.vercel.app") as string,
+      process.env.VAPID_PUBLIC_KEY!,
+      process.env.VAPID_PRIVATE_KEY!,
+    );
+  } catch (e) {
+    // Ignore — web-push will throw on send if keys are invalid
+  }
+}
+ensureVapidConfigured();
 
 function missingRequiredEnvironmentVariables(): string[] {
   return REQUIRED_ENV_VARS.filter((name) => !process.env[name]?.trim());
@@ -2099,6 +2112,13 @@ async function applyPaystackTransferStatus(input: {
         },
       });
     }
+    if (payoutStatus === "COMPLETED") {
+      void sendPushToAll({
+        title: "Payment completed",
+        body: "A payout has been completed for a gift you sent.",
+        url: "/connect",
+      });
+    }
   });
 }
 
@@ -2137,10 +2157,7 @@ async function createOrReusePayout(transferId: string, amountPesewas: number) {
   try {
     return await createOrReusePayoutOnce(transferId, amountPesewas);
   } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       const latest = await prisma.payout.findFirst({
         where: { transferId },
         orderBy: { createdAt: "desc" },
@@ -2220,7 +2237,8 @@ async function applyFonbnkOrderStatus(input: {
     }
     const payout = await transaction.payout.findUnique({ where: { id: input.payoutId } });
     if (!payout) return;
-    if (payout.providerEventAt && payout.providerEventAt.getTime() >= input.eventTime.getTime()) return;
+    if (payout.providerEventAt && payout.providerEventAt.getTime() >= input.eventTime.getTime())
+      return;
 
     const payoutStatus = mapFonbnkStatus(input.status);
     await transaction.payout.update({
@@ -2353,7 +2371,9 @@ async function initiatePayout(
           await applyFonbnkOrderStatus({
             payoutId,
             status: existing.status,
-            eventTime: new Date(existing.updatedAt ?? existing.createdAt ?? new Date().toISOString()),
+            eventTime: new Date(
+              existing.updatedAt ?? existing.createdAt ?? new Date().toISOString(),
+            ),
             reference: orderParams,
           });
           return prisma.payout.findUniqueOrThrow({ where: { id: payoutId } });
@@ -2379,10 +2399,8 @@ async function initiatePayout(
 
         const senderWalletAddress =
           process.env.FONBNK_SENDER_WALLET_ADDRESS?.trim() || transfer.senderWallet || undefined;
-        const userEmail =
-          process.env.FONBNK_USER_EMAIL?.trim() || `gifto+${phone233}@example.com`;
-        const userIp =
-          input.userIp?.trim() || process.env.FONBNK_USER_IP?.trim() || "203.0.113.1";
+        const userEmail = process.env.FONBNK_USER_EMAIL?.trim() || `gifto+${phone233}@example.com`;
+        const userIp = input.userIp?.trim() || process.env.FONBNK_USER_IP?.trim() || "203.0.113.1";
 
         const order = await createFonbnkOrder({
           quoteId: quote.quoteId,
@@ -2558,7 +2576,9 @@ async function initiatePayout(
       );
     }
     if (error instanceof PaystackError) {
-      console.error(`Paystack fallback failed status=${error.status} message=${error.message} transferId=${transferId}`);
+      console.error(
+        `Paystack fallback failed status=${error.status} message=${error.message} transferId=${transferId}`,
+      );
       await markPaystackPayoutFailed(payoutId, `paystack_http_${error.status}`);
       if (isDevnetOrSandbox) {
         console.warn(
@@ -2582,7 +2602,8 @@ async function initiatePayout(
         throw new HttpError(
           502,
           "payout_rejected",
-          error.message || "Off-ramp declined the payout. Check the recipient details and try again.",
+          error.message ||
+            "Off-ramp declined the payout. Check the recipient details and try again.",
         );
       }
     }
@@ -2590,10 +2611,7 @@ async function initiatePayout(
       where: { id: payoutId },
       data: { submissionLeaseUntil: null },
     });
-    if (
-      activeProvider === "paystack" &&
-      error instanceof PaystackError
-    ) {
+    if (activeProvider === "paystack" && error instanceof PaystackError) {
       return prisma.payout.findUniqueOrThrow({ where: { id: payoutId } });
     }
     throw error;
@@ -2676,6 +2694,11 @@ app.post("/api/claims/:slug/payout", async (req, res, next) => {
           where: { id: transfer.id },
           include: { pinVerification: true },
         });
+        void sendPushToAll({
+          title: "Gift claimed",
+          body: "A gift you sent was just claimed.",
+          url: "/connect",
+        });
       }
     }
 
@@ -2718,11 +2741,7 @@ app.post("/api/claims/:slug/payout", async (req, res, next) => {
       transfer.id,
     );
     const fonbnkOrder = await fetchFonbnkOrderSummary(result);
-    res.json(
-      fonbnkOrder
-        ? { ...getPayoutState(result), fonbnkOrder }
-        : getPayoutState(result),
-    );
+    res.json(fonbnkOrder ? { ...getPayoutState(result), fonbnkOrder } : getPayoutState(result));
   } catch (error) {
     next(error);
   }
@@ -2798,16 +2817,13 @@ app.get("/api/claims/:slug/payout", async (req, res, next) => {
         const isTransient =
           (error instanceof FonbnkError &&
             (error.status === 0 || error.status === 429 || error.status >= 500)) ||
-          (error instanceof PaystackError &&
-            (error.status === 429 || error.status >= 500));
+          (error instanceof PaystackError && (error.status === 429 || error.status >= 500));
         if (!isNotFound && !isTransient) throw error;
       }
     }
     const freshPayout = await prisma.payout.findUniqueOrThrow({ where: { id: payout.id } });
     fonbnkSummary ??=
-      freshPayout.provider === "fonbnk"
-        ? await fetchFonbnkOrderSummary(freshPayout)
-        : undefined;
+      freshPayout.provider === "fonbnk" ? await fetchFonbnkOrderSummary(freshPayout) : undefined;
     res.json(
       fonbnkSummary
         ? { ...getPayoutState(freshPayout), fonbnkOrder: fonbnkSummary }
@@ -2940,19 +2956,27 @@ app.post("/api/fonbnk/webhook", async (req, res, next) => {
     const signature = req.header("x-signature") || req.header("x-fonbnk-signature") || "";
     const timestamp = req.header("x-timestamp") || "";
     if (!rawBody || !verifyFonbnkWebhookSignature(rawBody, signature, getFonbnkWebhookSecret())) {
-      return res.status(401).json({ error: { code: "invalid_signature", message: "Fonbnk webhook signature is invalid." } });
+      return res.status(401).json({
+        error: { code: "invalid_signature", message: "Fonbnk webhook signature is invalid." },
+      });
     }
     if (timestamp) {
       const tsMs = Number(timestamp);
       if (!Number.isFinite(tsMs) || Math.abs(Date.now() - tsMs) > 5 * 60_000) {
-        return res.status(400).json({ error: { code: "stale_timestamp", message: "Fonbnk webhook timestamp is invalid or expired." } });
+        return res.status(400).json({
+          error: {
+            code: "stale_timestamp",
+            message: "Fonbnk webhook timestamp is invalid or expired.",
+          },
+        });
       }
     }
     const event = fonbnkWebhookSchema.safeParse(req.body);
     if (!event.success) return res.status(200).json({ received: true, ignored: true });
     const orderParams = event.data.data.order.merchantOrderParams;
     const payout = await prisma.payout.findUnique({ where: { idempotencyKey: orderParams } });
-    if (!payout || payout.provider !== "fonbnk") return res.status(200).json({ received: true, ignored: true });
+    if (!payout || payout.provider !== "fonbnk")
+      return res.status(200).json({ received: true, ignored: true });
     const now = new Date();
     const eventId = createHash("sha256").update(rawBody).digest("hex");
     try {
@@ -2964,10 +2988,16 @@ app.post("/api/fonbnk/webhook", async (req, res, next) => {
         eventId,
       });
     } catch (applyError) {
-      if (applyError instanceof Prisma.PrismaClientKnownRequestError && applyError.code === "P2002") {
+      if (
+        applyError instanceof Prisma.PrismaClientKnownRequestError &&
+        applyError.code === "P2002"
+      ) {
         return res.status(200).json({ received: true, duplicate: true });
       }
-      if (applyError instanceof FonbnkError && /recoverable|route|unavailable/i.test(applyError.message)) {
+      if (
+        applyError instanceof FonbnkError &&
+        /recoverable|route|unavailable/i.test(applyError.message)
+      ) {
         return res.status(200).json({ received: true, deferred: true, reason: applyError.message });
       }
       throw applyError;
@@ -3031,6 +3061,149 @@ app.post("/api/solana-rpc", async (req, res, next) => {
       .status(upstream.status)
       .type("application/json")
       .send(await upstream.text());
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ---- PWA: Web Push + Dynamic OG ----
+
+app.get("/api/push/status", async (_req, res, next) => {
+  try {
+    if (!isVapidConfigured()) {
+      res.json({ configured: false, publicKey: null, subject: null });
+      return;
+    }
+    res.json({
+      configured: true,
+      publicKey: process.env.VAPID_PUBLIC_KEY,
+      subject: process.env.VAPID_SUBJECT || "mailto:hello@sendgifto.vercel.app",
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+const pushSubscriptionSchema = z.object({
+  endpoint: z.string().min(1),
+  keys: z
+    .object({
+      p256dh: z.string().optional(),
+      auth: z.string().optional(),
+    })
+    .default({}),
+});
+
+app.post("/api/push/subscribe", async (req, res, next) => {
+  try {
+    assertDatabaseConfigured();
+    const input = pushSubscriptionSchema.safeParse(req.body);
+    if (!input.success) {
+      res.status(400).json({
+        error: { code: "invalid_subscription", message: "Invalid push subscription." },
+      });
+      return;
+    }
+    const { endpoint, keys } = input.data;
+    await prisma.pushSubscription.upsert({
+      where: { endpoint },
+      update: { p256dh: keys.p256dh || null, auth: keys.auth || null },
+      create: { endpoint, p256dh: keys.p256dh || null, auth: keys.auth || null },
+    });
+    res.status(201).json({ ok: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.delete("/api/push/subscribe", async (req, res, next) => {
+  try {
+    assertDatabaseConfigured();
+    const input = pushSubscriptionSchema.safeParse(req.body);
+    if (!input.success) {
+      res.status(400).json({
+        error: { code: "invalid_subscription", message: "Invalid push subscription." },
+      });
+      return;
+    }
+    await prisma.pushSubscription.deleteMany({ where: { endpoint: input.data.endpoint } });
+    res.json({ ok: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+async function sendPushToAll(payload: {
+  title: string;
+  body: string;
+  url?: string;
+  icon?: string;
+  tag?: string;
+}) {
+  if (!isVapidConfigured()) return;
+  try {
+    ensureVapidConfigured();
+  } catch {
+    return;
+  }
+  try {
+    const subs = await prisma.pushSubscription.findMany();
+    const body = JSON.stringify(payload);
+    await Promise.allSettled(
+      subs.map(async (sub) => {
+        try {
+          await sendNotification(
+            {
+              endpoint: sub.endpoint,
+              keys: {
+                p256dh: sub.p256dh || "",
+                auth: sub.auth || "",
+              },
+            },
+            body,
+          );
+        } catch (e: unknown) {
+          // 410 Gone = subscription expired; clean it up
+          const err = e as { statusCode?: number };
+          if (err.statusCode === 410) {
+            try {
+              await prisma.pushSubscription.delete({ where: { endpoint: sub.endpoint } });
+            } catch {}
+          }
+        }
+      }),
+    );
+  } catch {
+    // DB not configured or other error — ignore push failures
+  }
+}
+
+function buildOgImageSVG(receiver: string) {
+  const safeName = receiver.replace(/[<>&"']/g, "").slice(0, 60) || "Friend";
+  return `<svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg">
+    <rect width="1200" height="630" fill="#0D0E0E"/>
+    <circle cx="600" cy="235" r="105" fill="#C7F464"/>
+    <g transform="translate(552,188) scale(3)" fill="none" stroke="#0D0E0E" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6">
+      <rect x="7" y="12" width="18" height="13" rx="2"/>
+      <path d="M16 12v13M7 16h18M16 12h-3.5a2.5 2.5 0 1 1 2.5-2.5V12Zm0 0h3.5a2.5 2.5 0 1 0-2.5-2.5V12Z"/>
+    </g>
+    <text x="600" y="445" font-family="Arial, sans-serif" font-size="64" font-weight="700" fill="#F7F7F3" text-anchor="middle">A gift for ${safeName}</text>
+    <text x="600" y="515" font-family="Arial, sans-serif" font-size="30" fill="#C7F464" text-anchor="middle">Claim on Gifto — money to mobile money, no wallet needed</text>
+  </svg>`;
+}
+
+app.get("/api/og-image", async (req, res, next) => {
+  try {
+    const receiver =
+      typeof req.query.receiver === "string" && req.query.receiver.trim().length > 0
+        ? req.query.receiver.trim().slice(0, 60)
+        : "Friend";
+    const svg = buildOgImageSVG(receiver);
+    const png = await sharp(Buffer.from(svg)).png().toBuffer();
+    res.setHeader("Content-Type", "image/png");
+    res.setHeader("Cache-Control", "public, max-age=86400, stale-while-revalidate=604800");
+    res.setHeader("Content-Length", String(png.length));
+    res.send(png);
   } catch (error) {
     next(error);
   }
