@@ -1,5 +1,7 @@
 # Gifto UI redesign
 
+Standing rule: never commit, push, merge or stash unless I explicitly ask in that message.
+
 ## Scope
 
 This is a UI redesign only. Do not change wallet, escrow, payment, auth, API or database logic. Keep routes and API shapes unchanged. Do not edit, create or delete files outside the UI scope without approval.
@@ -19,6 +21,24 @@ Out of scope: wallet, escrow, payment, API, database, claim state logic.
 - Font: Manrope. Kanit italic for the "cedis" highlight.
 - Colours: #D3F770, #FFFFFF, #F77570, #20463B, #090909.
 - Light and dark mode.
+
+## Tokens (src/styles/tokens.css)
+
+Base colours (gf- prefix):
+- --gf-lime: #D3F770
+- --gf-white: #FFFFFF
+- --gf-coral: #F77570
+- --gf-deep-green: #20463B
+- --gf-ink: #090909
+
+Semantic tokens (light and .dark): --gf-bg, --gf-surface, --gf-text, --gf-text-muted, --gf-line, --gf-success, --gf-warning, --gf-danger.
+
+Fonts:
+- --gf-font-body: DM Sans (body, forms, buttons, navigation, tables)
+- --gf-font-heading: Manrope Variable (headings and large amounts)
+- --gf-font-accent: Kanit 600 italic (only the "cedis" highlight)
+
+Font loading: DM Sans via Google Fonts (existing import in src/index.css). Manrope via @fontsource-variable/manrope. Kanit 600 italic only via @fontsource/kanit.
 
 ## Findings from Steps 1 to 3 and baseline results
 

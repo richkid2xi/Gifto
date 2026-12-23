@@ -28,6 +28,8 @@
     "format": "oxfmt"
   },
   "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@fontsource/kanit": "^5.3.1",
     "@prisma/client": "^6.19.0",
     "@solana/kit": "^8.6.0",
     "@solana/kit-plugin-rpc": "^0.23.0",
