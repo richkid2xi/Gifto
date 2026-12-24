@@ -37,6 +37,7 @@ Fonts:
 - --gf-font-body: DM Sans (body, forms, buttons, navigation, tables)
 - --gf-font-heading: Manrope Variable (headings and large amounts)
 - --gf-font-accent: Kanit 600 italic (only the "cedis" highlight)
+- Landing "How fees work" popup uses Plus Jakarta Sans for headings and Manrope for body text; this font change applies to that popup only.
 
 Font loading: DM Sans via Google Fonts (existing import in src/index.css). Manrope via @fontsource-variable/manrope. Kanit 600 italic only via @fontsource/kanit.
 
@@ -80,17 +81,26 @@ The redesigned landing page must use this section order:
 
 1. Hero
 2. Calculator with live rates
-3. How it works
+3. "Gifting money, made personal"
 4. Occasions
 5. Why Gifto
-6. Trust and fees
-7. FAQ
-8. Final CTA
-9. Footer
+6. Three steps
+7. "Every gift in one place"
+8. "Your gift, looked after"
+9. Testimonials (hidden until real quotes exist)
+10. FAQ
+11. Final CTA
+12. Footer
 
 Rules:
 - No invented testimonials, stats or partners.
 - Keep current copy and behaviour unless approved.
+
+Wording rules:
+- Say "mobile money" for the recipient payout. Do not name a payout provider (Paystack or Fonbnk).
+- Only recipients retry failed payouts. Never describe a sender retry.
+- When mentioning escrow, also mention expiry and reclaim.
+- Say "a Solana wallet", not a specific wallet brand.
 
 ## Landing move (move only, no visual change)
 
@@ -169,3 +179,12 @@ Update this checklist after each approved step.
 - [ ] Safe tests pass.
 - [ ] `pnpm run build` passes.
 - [ ] No source changes outside approved scope.
+## Open issues (visual, to fix later)
+
+- **Resolve before launch:** The landing estimate subtracts 2% service fee and 2% estimated delivery (4% total) and rounds to a whole number, while the server claim quote subtracts only the 2% service fee (`deliveryCost = 0`) and rounds to 2 decimals. The landing estimate therefore understates what the receiver gets by about 2% of the gift amount. Do not change the calculation without approval; align the estimate with the server quote before launch.
+- Hero image `public/gift-hand.png` is a stock-style photo; may need a branded illustration.
+- Glass cards on hero are illustrative only; refine copy and placement.
+- Header pill nav hides on mobile; verify tap targets at 360px.
+- Calculator result uses rounded integer internally; display shows two decimals.
+- CoinGecko market section still duplicated until removal is approved.
+- Dark mode contrast on glass cards not yet verified visually.
