@@ -16,9 +16,19 @@
   --gf-text: #090909;
   --gf-text-muted: #6f746f;
   --gf-line: #dedfd8;
+  /* Status fills (for icons/chips, not body text on white) */
   --gf-success: #109d68;
   --gf-warning: #e79a28;
   --gf-danger: #d95848;
+  /* Status text on white (4.5:1+) */
+  --gf-success-text: #0B7A50;
+  --gf-warning-text: #946200;
+  --gf-danger-text: #B3372A;
+  /* Tinted backgrounds for status text */
+  --gf-success-soft: #dff5e9;
+  --gf-warning-soft: #fff1d9;
+  --gf-danger-soft: #fde8e3;
+  /* Coral is a fill only; use ink text on it */
 
   /* Fonts */
   --gf-font-body: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -35,4 +45,10 @@
   --gf-success: #2bb673;
   --gf-warning: #f0b894;
   --gf-danger: #ef7848;
+  --gf-success-text: #2bb673;
+  --gf-warning-text: #f0b894;
+  --gf-danger-text: #ef7848;
+  --gf-success-soft: #17382b;
+  --gf-warning-soft: #382b17;
+  --gf-danger-soft: #3c211d;
 }
