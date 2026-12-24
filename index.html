@@ -117,6 +117,17 @@
       }
     </script>
 
+    <script>
+      (function () {
+        try {
+          if (window.localStorage.getItem("gifto-theme") === "dark") {
+            document.documentElement.classList.add("dark");
+          }
+        } catch (error) {
+          // Storage may be blocked; keep the default light theme.
+        }
+      })();
+    </script>
     <!-- figma:head-start -->
     <!-- figma:head-end -->
   </head>
