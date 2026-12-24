@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, X } from "./Icons";
+import { X } from "./Icons";
 import { promptNativeInstall, usePwaState } from "../lib/pwa";
 import { router } from "../app/routes";
 
@@ -19,11 +19,7 @@ export function InstallAppButton({
   const onConnectRoute = pathname.startsWith("/connect");
 
   if (installed) {
-    return (
-      <span className="install-status" data-testid="install-app-installed">
-        <Check size={14} /> Installed
-      </span>
-    );
+    return null;
   }
 
   // On /connect, if neither native prompt nor iOS is available, hide gracefully
@@ -171,14 +167,14 @@ export function InstallPromptBanner() {
     return window.sessionStorage.getItem("gifto:install-banner-dismissed") === "1";
   });
 
-  const visible = !installed && !dismissed && (canPrompt || isIOS);
+  const visible = !installed && !dismissed;
 
   useEffect(() => {
     if (!visible) return;
     const timer = window.setTimeout(() => {
       window.sessionStorage.setItem("gifto:install-banner-dismissed", "1");
       setDismissed(true);
-    }, 6000);
+    }, 60000);
     return () => window.clearTimeout(timer);
   }, [visible]);
 

@@ -1,0 +1,84 @@
+.gf-btn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 0 18px;
+  font-family: var(--gf-font-body);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
+}
+.gf-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.gf-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+}
+.gf-btn:focus-visible {
+  outline: 2px solid var(--gf-text);
+  outline-offset: 2px;
+}
+.gf-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+.gf-btn--primary {
+  background: var(--gf-ink);
+  color: var(--gf-white);
+}
+.gf-btn--primary:hover:not(:disabled) {
+  background: var(--gf-deep-green);
+}
+.gf-btn--secondary {
+  background: var(--gf-surface);
+  color: var(--gf-text);
+  border-color: var(--gf-line);
+}
+.gf-btn--ghost {
+  background: transparent;
+  color: var(--gf-text);
+}
+.gf-btn__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gf-btn__spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  display: inline-block;
+  animation: gf-spin 0.8s linear infinite;
+}
+@keyframes gf-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gf-btn {
+    transition: none;
+  }
+  .gf-btn:hover:not(:disabled),
+  .gf-btn:active:not(:disabled) {
+    transform: none;
+  }
+  .gf-btn__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gf-btn__spinner {
+    animation: none;
+  }
+}

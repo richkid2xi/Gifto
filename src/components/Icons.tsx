@@ -62,6 +62,11 @@ export const Gift = (p: Props) => (
     <path d="M12 8v13M3 12h18M12 8H8.5a2.5 2.5 0 1 1 2.5-2.5V8Zm0 0h3.5A2.5 2.5 0 1 0 13 5.5V8Z" />
   </Icon>
 );
+export const Heart = (p: Props) => (
+  <Icon {...p}>
+    <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z" />
+  </Icon>
+);
 export const Home = (p: Props) => (
   <Icon {...p}>
     <path d="m3 11 9-8 9 8M5 10v10h14V10M9 20v-6h6v6" />
@@ -80,6 +85,11 @@ export const Menu = (p: Props) => (
 export const MessageCircle = (p: Props) => (
   <Icon {...p}>
     <path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9 9 0 0 1-4-.9L3 21l1.8-4.4a8.5 8.5 0 1 1 16.2-5.1Z" />
+  </Icon>
+);
+export const Moon = (p: Props) => (
+  <Icon {...p}>
+    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" />
   </Icon>
 );
 export const MoreHorizontal = (p: Props) => (
@@ -121,6 +131,17 @@ export const ShieldCheck = (p: Props) => (
   <Icon {...p}>
     <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
     <path d="m9 12 2 2 4-4" />
+  </Icon>
+);
+export const Star = (p: Props) => (
+  <Icon {...p}>
+    <path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1Z" />
+  </Icon>
+);
+export const Sun = (p: Props) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
   </Icon>
 );
 export const Sparkles = (p: Props) => (

@@ -1,0 +1,28 @@
+.gf-section-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: var(--gf-font-body);
+}
+.gf-section-heading__eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--gf-text-muted);
+}
+.gf-section-heading__title {
+  margin: 0;
+  font-family: var(--gf-font-heading);
+  font-size: clamp(24px, 3vw, 36px);
+  line-height: 1.1;
+  color: var(--gf-text);
+  letter-spacing: -0.02em;
+}
+.gf-section-heading__text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--gf-text-muted);
+  max-width: 640px;
+}

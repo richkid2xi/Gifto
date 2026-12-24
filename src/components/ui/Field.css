@@ -1,0 +1,41 @@
+.gf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-family: var(--gf-font-body);
+}
+.gf-field__label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gf-text);
+}
+.gf-field__control {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--gf-line);
+  border-radius: 11px;
+  background: var(--gf-surface);
+  color: var(--gf-text);
+  padding: 10px 12px;
+  font-size: 14px;
+  font-family: var(--gf-font-body);
+  outline: none;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.gf-field__control:focus-visible {
+  border-color: var(--gf-text);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--gf-text) 20%, transparent);
+}
+.gf-field__hint {
+  font-size: 11px;
+  color: var(--gf-text-muted);
+}
+.gf-field__error {
+  font-size: 11px;
+  color: var(--gf-danger-text);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gf-field__control {
+    transition: none;
+  }
+}

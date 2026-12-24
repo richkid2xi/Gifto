@@ -1,0 +1,35 @@
+.gf-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: var(--gf-font-body);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+.gf-pill--success {
+  color: var(--gf-success-text);
+  background: var(--gf-success-soft);
+}
+.gf-pill--warning {
+  color: var(--gf-warning-text);
+  background: var(--gf-warning-soft);
+}
+.gf-pill--danger {
+  color: var(--gf-danger-text);
+  background: var(--gf-danger-soft);
+}
+.gf-pill--neutral {
+  color: var(--gf-text-muted);
+  background: var(--gf-surface);
+  border: 1px solid var(--gf-line);
+}
+.gf-pill__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}

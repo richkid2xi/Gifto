@@ -1,0 +1,35 @@
+.gf-card {
+  background: var(--gf-surface);
+  border: 1px solid var(--gf-line);
+  border-radius: var(--r-md, 16px);
+  padding: 16px;
+  font-family: var(--gf-font-body);
+  color: var(--gf-text);
+}
+.gf-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: var(--gf-icon-bg, rgba(32, 70, 59, 0.08));
+  color: var(--gf-icon-color, #20463b);
+  border: 1px solid color-mix(in srgb, var(--gf-icon-color, #20463b) 18%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--gf-card-sheen, rgba(255, 255, 255, 0.45)),
+    0 4px 10px -6px rgba(9, 9, 9, 0.25);
+}
+.gf-card__title {
+  margin: 0 0 8px;
+  font-family: var(--gf-font-heading);
+  font-size: 18px;
+  color: var(--gf-text);
+}
+.gf-card__body {
+  color: var(--gf-text-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
