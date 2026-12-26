@@ -4900,3 +4900,29 @@ body::-webkit-scrollbar,
   width: 0 !important;
   height: 0 !important;
 }
+
+/* Mobile responsiveness fixes */
+@media (max-width: 700px) {
+  .install-toast-banner {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    right: 12px;
+    width: calc(100vw - 24px);
+  }
+  .connected-wallet {
+    grid-template-columns: 38px 1fr;
+  }
+  .connected-wallet > button {
+    grid-column: 1 / -1;
+    width: 100%;
+    justify-content: center;
+  }
+  .wallet-pill {
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .app-topbar .wallet-pill {
+    max-width: 140px;
+  }
+}
