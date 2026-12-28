@@ -31,7 +31,6 @@ import { Button, Modal, StaavloLogo, ThemeButton } from "../components/AppShared
 import { SectionHeading } from "../components/ui/SectionHeading";
 import { SiteFooter } from "./SiteFooter";
 import LegalModal from "../legal/LegalModal";
-import LegalModal from "../legal/LegalModal";
 import "./landing.css";
 
 function StretchHeadline({ text, className }: { text: string; className?: string }) {
