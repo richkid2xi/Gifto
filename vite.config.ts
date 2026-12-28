@@ -96,7 +96,7 @@ function figmaSiteConfiguration(config: FigmaSiteConfiguration): Plugin {
     return html.replace(`<!-- ${slotName} -->`, content);
   }
 
-  const title = config.title ?? "Gifto | Send a gift";
+  const title = config.title ?? "Staavlo | Send a gift";
   const description = config.description ?? "";
   const favicon = config.icons?.icon ?? "/favicon.svg";
   const socialImage = config.openGraph?.image ?? "";

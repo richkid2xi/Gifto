@@ -16,10 +16,10 @@
     <link rel="alternate" type="text/plain" href="/llms.txt" title="LLMs Context" />
 
     <!-- ======================= CORE SEO ======================= -->
-    <title>Gifto — Send Crypto Gifts by Link, Claim to Mobile Money</title>
+    <title>Staavlo — Send stablecoins, they receive local money</title>
     <meta
       name="description"
-      content="Send crypto by link. Recipients claim Ghana cedis straight to MoMo — no wallet needed. Built on Solana, live pricing by CoinGecko and Paystack float."
+      content="Send stablecoins from your wallet and let your person receive local money by mobile money in Ghana. Built on Solana."
     />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://sendgifto.vercel.app/" />
@@ -28,16 +28,16 @@
 
     <!-- ======================= OPEN GRAPH (initial, overridden by JS for claim/gift pages) ======================= -->
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Gifto" />
+    <meta property="og:site_name" content="Staavlo" />
     <meta
       property="og:title"
       id="og-title"
-      content="Gifto — Send Crypto Gifts by Link, Claim to Mobile Money"
+      content="Staavlo — Send stablecoins, they receive local money"
     />
     <meta
       property="og:description"
       id="og-description"
-      content="Send crypto by link. Recipients claim Ghana cedis straight to MoMo — no wallet, no app, no signup required."
+      content="Send stablecoins from your wallet and let your person receive local money by mobile money in Ghana."
     />
     <meta property="og:url" id="og-url" content="https://sendgifto.vercel.app/" />
     <meta property="og:image" id="og-image" content="https://sendgifto.vercel.app/og-image.png" />
@@ -47,7 +47,7 @@
     <meta
       property="og:image:alt"
       id="og-image-alt"
-      content="Gifto — Send crypto by link and claim directly to Mobile Money"
+      content="Staavlo — Send stablecoins, they receive local money"
     />
 
     <!-- ======================= X (TWITTER) CARD ======================= -->
@@ -55,12 +55,12 @@
     <meta
       name="twitter:title"
       id="twitter-title"
-      content="Gifto — Send Crypto Gifts by Link, Claim to Mobile Money"
+      content="Staavlo — Send stablecoins, they receive local money"
     />
     <meta
       name="twitter:description"
       id="twitter-description"
-      content="Send crypto by link. Recipients claim Ghana cedis straight to MoMo — no wallet, no app, no signup required."
+      content="Send stablecoins from your wallet and let your person receive local money by mobile money in Ghana."
     />
     <meta
       name="twitter:image"
@@ -70,7 +70,7 @@
     <meta
       name="twitter:image:alt"
       id="twitter-image-alt"
-      content="Gifto — Send crypto by link and claim directly to Mobile Money"
+      content="Staavlo — Send stablecoins, they receive local money"
     />
 
     <!-- ======================= JSON-LD STRUCTURED DATA ======================= -->
@@ -80,7 +80,7 @@
         "@graph": [
           {
             "@type": "WebSite",
-            "name": "Gifto",
+            "name": "Staavlo",
             "url": "https://sendgifto.vercel.app/",
             "description": "Send crypto by link. Recipients claim Ghana cedis straight to MoMo — no wallet, no app, no signup required.",
             "potentialAction": {
@@ -91,7 +91,7 @@
           },
           {
             "@type": "SoftwareApplication",
-            "name": "Gifto",
+            "name": "Staavlo",
             "applicationCategory": "FinanceApplication",
             "operatingSystem": "Web",
             "offers": {
@@ -100,7 +100,7 @@
               "priceCurrency": "GHS",
               "availability": "https://schema.org/InStock"
             },
-            "description": "Gifto lets you send crypto gifts by link. Recipients claim Ghana cedis (GH¢) directly to their MTN, Telecel, or AT Mobile Money account — no crypto wallet required. Powered by Solana and CoinGecko live rates.",
+            "description": "Staavlo lets you send crypto gifts by link. Recipients claim Ghana cedis (GH¢) directly to their MTN, Telecel, or AT Mobile Money account — no crypto wallet required. Powered by Solana and CoinGecko live rates.",
             "featureList": [
               "Send crypto by private link",
               "Claim to Mobile Money (MoMo)",
@@ -150,7 +150,7 @@
             const message = data.message || "";
             const grossAmountGHS = data.grossAmountGHS || 0;
             const netAmountGHS = data.netAmountGHS || grossAmountGHS - (data.fee ? data.fee : 0);
-            const title = `Gifto gift for ${recipientName}`;
+            const title = `Staavlo gift for ${recipientName}`;
             const description = `${message} Send a gift of GH¢${netAmountGHS.toFixed(2)} to ${recipientName}`;
             document.getElementById("og-title").setAttribute("content", title);
             document.getElementById("og-description").setAttribute("content", description);

@@ -1,5 +1,9 @@
 # Gifto UI redesign
 
+## Staavlo rebrand
+
+The landing brief in `docs/Rebrand_Staavlo.md` is the current source for product name and wording. Its content rules override older rules in this document where they conflict.
+
 Standing rule: never commit, push, merge or stash unless I explicitly ask in that message.
 
 ## Scope
