@@ -6,7 +6,8 @@ import { setActiveWorkspace, walletWorkspaces, type WalletWorkspace } from "../l
 import type { SolanaClient } from "../lib/solana/client";
 import { formatWalletAddress } from "../lib/senderProfile";
 import { InstallAppButton } from "../components/InstallAppButton";
-import { Logo, Button } from "../components/AppShared";
+import { Button, StaavloLogo } from "../components/AppShared";
+import { Sun, Moon } from "../components/Icons";
 import { MdArrowBack, MdArrowForward } from "react-icons/md";
 
 import "./connect.css";
@@ -33,13 +34,64 @@ export default function ConnectPage({
   const [pendingWorkspace, setPendingWorkspace] = useState<WalletWorkspace | null>(null);
   const [failedIcons, setFailedIcons] = useState<Record<string, boolean>>({});
   const [imageLoaded, setImageLoaded] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  const [ready, setReady] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
   const imageRef = useRef<HTMLImageElement>(null);
+  const finishedRef = useRef(false);
+  const lastRef = useRef(performance.now());
+  const accRef = useRef(0);
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReducedMotion(media.matches);
+    update();
+    media.addEventListener?.("change", update);
+    return () => media.removeEventListener?.("change", update);
+  }, []);
 
   useEffect(() => {
     if (imageRef.current?.complete && imageRef.current.naturalWidth > 0) {
       setImageLoaded(true);
     }
   }, []);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      setElapsed(3.6);
+      finishedRef.current = true;
+      return;
+    }
+    if (!imageLoaded) return;
+    const timer = window.setTimeout(() => setReady(true), 700);
+    return () => window.clearTimeout(timer);
+  }, [imageLoaded, reducedMotion]);
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    if (!ready) return;
+    let rafId = 0;
+    const tick = (now: number) => {
+      if (finishedRef.current) return;
+      accRef.current += (now - lastRef.current) / 1000;
+      if (accRef.current >= 3.6) {
+        accRef.current = 3.6;
+        finishedRef.current = true;
+      }
+      setElapsed(accRef.current);
+      lastRef.current = now;
+      if (!finishedRef.current) rafId = requestAnimationFrame(tick);
+    };
+    lastRef.current = performance.now();
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [ready]);
 
   useEffect(() => {
     if (
@@ -103,24 +155,138 @@ export default function ConnectPage({
       <div className="cp-shell">
         <aside className="cp-panel" aria-label="Why connect a wallet">
           <div className="cp-panel-top">
-            <Logo onClick={() => go("/")} />
+            <StaavloLogo onClick={() => go("/")} dark={dark} />
           </div>
 
           <div className="cp-panel-media">
-            <img
-              ref={imageRef}
-              className={`cp-panel-image${imageLoaded ? " is-loaded" : ""}`}
-              src="/gift-hands.png"
-              alt="Two hands exchanging a wrapped gift"
-              onLoad={() => setImageLoaded(true)}
-            />
+            <div className="cp-phone-stage">
+              <img
+                ref={imageRef}
+                className={`cp-panel-image${imageLoaded ? " is-loaded" : ""}`}
+                src="/connect-hand.png"
+                alt="A hand holding a smartphone"
+                width={1427}
+                height={1695}
+                onLoad={() => setImageLoaded(true)}
+              />
+              <div
+                className={`cp-phone-screen${imageLoaded ? " is-loaded" : ""}`}
+                aria-hidden="true"
+                role="presentation"
+              >
+                {(() => {
+                  const e = elapsed;
+                  const sendActive = e < 1.5;
+                  const pressActive = e >= 1.2 && e < 1.5;
+                  const sendingActive = e >= 1.5 && e < 3.2;
+                  const finalActive = e >= 3.2;
+                  const progress = sendingActive
+                    ? Math.min(1, Math.max(0, (e - 1.5) / 1.7))
+                    : e >= 3.2
+                      ? 1
+                      : 0;
+                  const fadeItem = (threshold: number): React.CSSProperties => ({
+                    opacity: e >= threshold ? 1 : 0,
+                    transform: e >= threshold ? "translateY(0)" : "translateY(4cqw)",
+                    transition: "opacity 0.25s ease, transform 0.25s ease",
+                  });
+                  return (
+                    <>
+                      <div
+                        className={`cp-layer cp-layer--send ${
+                          sendActive ? "is-active" : ""
+                        }`}
+                      >
+                        <div className="cp-brand">
+                          <img
+                            src="/staavlo-mark.svg"
+                            alt=""
+                            className="cp-mark"
+                            aria-hidden="true"
+                          />
+                          <span>Staavlo</span>
+                        </div>
+                        <div className="cp-send-middle">
+                          <div className="cp-amount">GH¢350.00</div>
+                          <div className="cp-to">To Ama</div>
+                        </div>
+                        <button
+                          type="button"
+                          tabIndex={-1}
+                          className={`cp-btn ${pressActive ? "is-pressed" : ""}`}
+                        >
+                          Send
+                          <span className="cp-ripple" aria-hidden="true" />
+                        </button>
+                      </div>
+
+                      <div
+                        className={`cp-layer cp-layer--sending ${
+                          sendingActive ? "is-active" : ""
+                        }`}
+                      >
+                        <div className="cp-ring" aria-hidden="true" />
+                        <div className="cp-sending">Sending…</div>
+                        <div className="cp-progress" aria-hidden="true">
+                          <div
+                            className="cp-progress__fill"
+                            style={{ width: `${progress * 100}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      <div
+                        className={`cp-layer cp-layer--final ${
+                          finalActive ? "is-active" : ""
+                        }`}
+                      >
+                        <div className="cp-final-group">
+                          <div className="cp-circle">
+                            <svg
+                              viewBox="0 0 24 24"
+                              className="cp-tick-svg"
+                              aria-hidden="true"
+                            >
+                              <path
+                                d="M7 12.5l3.2 3.2L17 9"
+                                className="cp-tick-mark"
+                              />
+                            </svg>
+                          </div>
+                          <div className="cp-status" style={fadeItem(3.2)}>
+                            Payment made
+                          </div>
+                          <div className="cp-amount" style={fadeItem(3.3)}>
+                            GH¢350.00
+                          </div>
+                          <div className="cp-to" style={fadeItem(3.4)}>
+                            From Kofi
+                          </div>
+                          <div className="cp-method" style={fadeItem(3.5)}>
+                            Mobile money
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          tabIndex={-1}
+                          className="cp-btn"
+                          style={fadeItem(3.6)}
+                        >
+                          Done
+                        </button>
+                      </div>
+                    </>
+                  );
+                })()}
+              </div>
+            </div>
           </div>
 
           <div className="cp-panel-bottom">
             <h2>
-              Send a gift.
+              Send stablecoins,
               <br />
-              They get <span className="cp-cedis">cedis</span>, not crypto.
+              they receive local money.
             </h2>
             <ul className="cp-trust-list">
               <li>
@@ -128,8 +294,8 @@ export default function ConnectPage({
                 <span>A mobile money number is all they need.</span>
               </li>
               <li>
-                <strong>Fees shown before you sign</strong>
-                <span>See the cost before anything leaves your wallet.</span>
+                <strong>You approve every transfer</strong>
+                <span>Nothing leaves your wallet until you approve it.</span>
               </li>
             </ul>
           </div>
@@ -143,19 +309,17 @@ export default function ConnectPage({
             </button>
             <button
               type="button"
-              role="switch"
-              aria-checked={dark}
-              aria-label="Toggle dark theme"
-              className={`cp-theme-switch${dark ? " is-dark" : ""}`}
+              aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+              className="cp-theme-toggle"
               onClick={() => setDark(!dark)}
             >
-              <span className="cp-theme-switch__thumb" />
+              {dark ? <Sun size={22} /> : <Moon size={22} />}
             </button>
           </header>
 
           <div className="cp-connect">
             <span className="cp-eyebrow">Let's begin</span>
-            <h1 id="cp-title">Connect your wallet to start gifting</h1>
+            <h1 id="cp-title">Connect your wallet to start sending</h1>
             <p className="cp-lead">
               Choose the wallet you already use. It stays in your control.
             </p>
@@ -181,7 +345,9 @@ export default function ConnectPage({
                       className={`cp-wallet-icon${wallet?.icon ? " cp-wallet-icon--native" : ""}`}
                       aria-hidden="true"
                     >
-                      {failedIcons[workspace] ? (
+                      {workspace === "Solflare" || workspace === "Backpack" ? (
+                        workspace[0]
+                      ) : failedIcons[workspace] ? (
                         workspace[0]
                       ) : (
                         <img
@@ -243,12 +409,12 @@ export default function ConnectPage({
             </button>
 
             <div className="cp-note-box">
-              <strong>Receiving a gift?</strong> You don't need a wallet. Open the private link you
+              <strong>Receiving money?</strong> You don't need a wallet. Open the private link you
               were sent.
             </div>
 
             <div className="cp-install-row">
-              <InstallAppButton label="Install Gifto app" />
+              <InstallAppButton label="Install Staavlo app" />
             </div>
 
             <p className="cp-devnet">Test version on Solana Devnet. No real money moves.</p>
