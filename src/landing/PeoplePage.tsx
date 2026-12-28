@@ -84,6 +84,7 @@ export default function PeoplePage({
       window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
   const siteRef = useRef<HTMLElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
   const stepperRef = useRef<HTMLDivElement>(null);
   const beforeRef = useRef<HTMLElement>(null);
   const [stepProgress, setStepProgress] = useState(0);
@@ -99,6 +100,25 @@ export default function PeoplePage({
     ? readSenderDisplayName(walletAddress) || connectedWallet?.wallet.name || ""
     : "";
   const avatarInitial = accountName.trim().charAt(0).toUpperCase() || "S";
+
+  useEffect(() => {
+    document.body.classList.toggle("gf-mobile-menu-open", open);
+    document.body.style.overflow = open ? "hidden" : "";
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    const onClick = (event: MouseEvent) => {
+      if (!headerRef.current) return;
+      if (!headerRef.current.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("click", onClick);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("click", onClick);
+    };
+  }, [open]);
 
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
@@ -267,8 +287,8 @@ export default function PeoplePage({
     },
     {
       icon: <MdPayments size={18} />,
-      title: "Enter an amount",
-      text: "Choose SOL or USDC and enter the amount.",
+      title: "Choose your token and enter an amount",
+      text: "Choose your token and enter the amount.",
     },
     {
       icon: <MdSend size={18} />,
@@ -334,7 +354,7 @@ export default function PeoplePage({
 
   return (
     <main ref={siteRef} className={`site gf-people ${dark ? "dark" : ""}`}>
-      <header className={`gf-header ${scrolled ? "gf-header--scrolled" : ""}`}>
+      <header ref={headerRef} className={`gf-header ${scrolled ? "gf-header--scrolled" : ""} ${open ? "gf-header--open" : ""}`}>
         <div className="gf-header__inner container">
           <StaavloLogo onClick={() => go("/")} dark={dark} />
           <nav className={`gf-header__pill ${open ? "gf-header__pill--open" : ""}`} aria-label="Primary">
@@ -371,7 +391,10 @@ export default function PeoplePage({
             )}
             <button
               className="gf-header__menu"
-              onClick={() => setOpen(!open)}
+              onClick={(event) => {
+                event.stopPropagation();
+                setOpen((value) => !value);
+              }}
               aria-label="Toggle menu"
               aria-expanded={open}
             >
@@ -414,10 +437,6 @@ export default function PeoplePage({
       <section className="gf-hero">
         <div className="gf-hero__inner container">
           <div className="gf-hero__copy">
-            <span className="gf-hero__eyebrow">
-              <span className="gf-hero__eyebrow-dot" aria-hidden="true" />
-              Solana to mobile money
-            </span>
             <StretchHeadline
               className="gf-hero__title gf-hero__title--stretch"
               text="Send money with a link."

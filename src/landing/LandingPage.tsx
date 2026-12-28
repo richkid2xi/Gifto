@@ -168,6 +168,33 @@ export default function LandingPage({
       removeParallax();
     };
   }, [reducedMotion]);
+  useEffect(() => {
+    const root = siteRef.current;
+    if (!root) return;
+    const hero = root.querySelector<HTMLElement>(".gf-hero");
+    if (!hero) return;
+    const setDefault = () => {
+      hero.style.setProperty("--gf-hero-glow-x", "50%");
+      hero.style.setProperty("--gf-hero-glow-y", "42%");
+    };
+    setDefault();
+    const reduced =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const finePointer =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(pointer: fine)").matches;
+    if (reduced || !finePointer) return;
+    const onMove = (event: PointerEvent) => {
+      const rect = hero.getBoundingClientRect();
+      const x = ((event.clientX - rect.left) / rect.width) * 100;
+      const y = ((event.clientY - rect.top) / rect.height) * 100;
+      hero.style.setProperty("--gf-hero-glow-x", `${x.toFixed(2)}%`);
+      hero.style.setProperty("--gf-hero-glow-y", `${y.toFixed(2)}%`);
+    };
+    hero.addEventListener("pointermove", onMove);
+    return () => hero.removeEventListener("pointermove", onMove);
+  }, [reducedMotion]);
   const uses = [
     {
       icon: <MdFavorite size={22} />,
@@ -251,14 +278,13 @@ export default function LandingPage({
       <section className="gf-hero">
         <div className="gf-hero__inner container">
           <div className="gf-hero__copy">
-            <span className="gf-hero__eyebrow">Stablecoins to local money</span>
             <StretchHeadline
               className="gf-hero__title gf-hero__title--stretch"
-              text="Send stablecoins, they receive local money."
+              text="Send crypto, they receive local money."
             />
             <p className="gf-hero__text">
-              You fund the transfer in stablecoins, we create a private link, and the person you
-              choose receives local money.
+              You fund the transfer in SOL or USDC on Solana, we create a private link, and the
+              person you choose receives local money.
             </p>
             <div className="gf-hero__buttons">
               <Button kind="mint" onClick={() => go("/people")}>
@@ -267,36 +293,16 @@ export default function LandingPage({
               <Button kind="secondary" onClick={() => go("/business")}>
                 Pay your team <MdArrowForward size={16} />
               </Button>
-              <InstallAppButton />
             </div>
           </div>
           <div className="gf-hero__visual">
             <div className="gf-hero__glow" aria-hidden="true" />
+            <div className="gf-hero__grid" aria-hidden="true" />
             <HeroPayment reducedMotion={reducedMotion} />
-            <div className="gf-hero__payout-pill" aria-label="Mobile money payouts">
-              <span className="gf-hero__payout-pill__label">Mobile money payouts</span>
-              <span className="gf-hero__payout-pill__columns">
-                <span className="gf-hero__payout-pill__item">
-                  <span className="gf-hero__payout-pill__top">
-                    <img src={ghanaFlag} alt="" className="gf-hero__payout-flag" />
-                    <span className="gf-hero__payout-pill__country">Ghana</span>
-                  </span>
-                  <span className="gf-hero__payout-pill__status gf-hero__payout-pill__status--test">Test version</span>
-                </span>
-                <span className="gf-hero__payout-pill__divider" aria-hidden="true" />
-                <span className="gf-hero__payout-pill__item">
-                  <span className="gf-hero__payout-pill__top">
-                    <img src={kenyaFlag} alt="" className="gf-hero__payout-flag" />
-                    <span className="gf-hero__payout-pill__country">Kenya</span>
-                  </span>
-                  <span className="gf-hero__payout-pill__status gf-hero__payout-pill__status--soon">Coming soon</span>
-                </span>
-              </span>
-            </div>
           </div>
         </div>
-        <div className="gf-partners-strip container" aria-label="Our partners" data-gf-reveal="fade">
-          <span className="gf-partners-strip__label">Our partners</span>
+        <div className="gf-partners-strip container" aria-label="Built with" data-gf-reveal="fade">
+          <span className="gf-partners-strip__label">Built with</span>
           <div className="gf-partners-strip__viewport">
             <div className="gf-partners-strip__track">
               {[0, 1].map((groupIndex) => (
@@ -309,25 +315,12 @@ export default function LandingPage({
                     <Fragment key={repeatIndex}>
                       <span className="gf-partners-strip__brand">
                         <img
-                          src="/partners/supabase.svg"
-                          alt={groupIndex === 0 && repeatIndex === 0 ? "Supabase" : ""}
-                          className="gf-partners-strip__logo"
-                        />
-                        <span className="gf-partners-strip__name">Supabase</span>
-                      </span>
-                      <span className="gf-partners-strip__brand">
-                        <img
                           src="/partners/phantom.svg"
                           alt={groupIndex === 0 && repeatIndex === 0 ? "Phantom" : ""}
                           className="gf-partners-strip__logo"
                         />
                         <span className="gf-partners-strip__name">Phantom</span>
                       </span>
-                      <img
-                        src="/partners/paystack.svg"
-                        alt={groupIndex === 0 && repeatIndex === 0 ? "Paystack" : ""}
-                        className="gf-partners-strip__logo"
-                      />
                       <img
                         src="/partners/solflare.svg"
                         alt={groupIndex === 0 && repeatIndex === 0 ? "Solflare" : ""}
@@ -338,6 +331,22 @@ export default function LandingPage({
                         alt={groupIndex === 0 && repeatIndex === 0 ? "Backpack" : ""}
                         className="gf-partners-strip__logo"
                       />
+                      <span className="gf-partners-strip__brand">
+                        <img
+                          src="/partners/solana.svg"
+                          alt={groupIndex === 0 && repeatIndex === 0 ? "Solana" : ""}
+                          className="gf-partners-strip__logo"
+                        />
+                        <span className="gf-partners-strip__name">Solana</span>
+                      </span>
+                      <span className="gf-partners-strip__brand">
+                        <img
+                          src="/partners/coingecko.svg"
+                          alt={groupIndex === 0 && repeatIndex === 0 ? "CoinGecko" : ""}
+                          className="gf-partners-strip__logo"
+                        />
+                        <span className="gf-partners-strip__name">CoinGecko</span>
+                      </span>
                     </Fragment>
                   ))}
                 </div>
@@ -725,6 +734,12 @@ function PublicNav({
   const [open, setOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   useEffect(() => {
+    document.body.classList.toggle("gf-mobile-menu-open", open);
+    if (open) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
@@ -776,10 +791,10 @@ function PublicNav({
     };
   }, []);
   return (
-    <header
-      ref={headerRef}
-      className={`gf-header ${scrolled ? "gf-header--scrolled" : ""}`}
-    >
+          <header
+        ref={headerRef}
+        className={`gf-header ${scrolled ? "gf-header--scrolled" : ""} ${open ? "gf-header--open" : ""}`}
+      >
       <div className="gf-header__inner container">
         <StaavloLogo onClick={() => go("/")} dark={dark} />
         <nav
@@ -814,10 +829,13 @@ function PublicNav({
               Launch app <MdArrowForward size={16} />
             </Button>
           )}
-          <button
-            className="gf-header__menu"
-            onClick={() => setOpen(!open)}
-            aria-label="Toggle menu"
+                      <button
+              className="gf-header__menu"
+              onClick={(event) => {
+                event.stopPropagation();
+                setOpen((value) => !value);
+              }}
+              aria-label="Toggle menu"
             aria-expanded={open}
           >
             {open ? <MdClose /> : <MdMenu />}
