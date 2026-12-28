@@ -122,7 +122,7 @@ export function PushNotifications() {
     if (isIOSDevice() && !isStandalone()) {
       return (
         <p className="push-note">
-          On iPhone/iPad, install Gifto first (Share → Add to Home Screen), then open the installed
+          On iPhone/iPad, install Staavlo first (Share → Add to Home Screen), then open the installed
           app to enable push alerts.
         </p>
       );

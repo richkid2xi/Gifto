@@ -79,9 +79,9 @@ export function InstallAppButton({
           <div className="modal-card install-guide-modal" onClick={(e) => e.stopPropagation()}>
             <header>
               <div>
-                <span className="eyebrow">INSTALL GIFTO</span>
+                <span className="eyebrow">INSTALL STAAVLO</span>
                 <h2 id="install-guide-title">
-                  {isIOS ? "Add Gifto to your Home Screen" : "Install Gifto"}
+                  {isIOS ? "Add Staavlo to your Home Screen" : "Install Staavlo"}
                 </h2>
               </div>
               <button
@@ -120,7 +120,7 @@ export function InstallAppButton({
                   <li>
                     <strong>Tap “Add to Home Screen”</strong>
                     <span>
-                      Gifto opens directly into <code>/connect</code> as a standalone app.
+                      Staavlo opens directly into <code>/connect</code> as a standalone app.
                     </span>
                   </li>
                 </ol>
@@ -128,7 +128,7 @@ export function InstallAppButton({
                 <p className="install-fallback-note">
                   Use your browser’s <strong>Install app</strong> or{" "}
                   <strong>Add to Home screen</strong> menu option while on <code>/connect</code> to
-                  install Gifto.
+                  install Staavlo.
                 </p>
               )}
               <div className="install-guide-actions">
@@ -183,9 +183,9 @@ export function InstallPromptBanner() {
   }
 
   return (
-    <div className="install-toast-banner" role="region" aria-label="Install Gifto">
+    <div className="install-toast-banner" role="region" aria-label="Install Staavlo">
       <div className="install-toast-copy">
-        <strong>Install Gifto</strong>
+        <strong>Install Staavlo</strong>
         <span>Open straight into your wallet hub from your home screen.</span>
       </div>
       <div className="install-toast-actions">

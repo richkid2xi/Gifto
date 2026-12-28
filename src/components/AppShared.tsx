@@ -12,6 +12,22 @@ export function Logo({ onClick }: { onClick?: () => void }) {
   );
 }
 
+export function StaavloLogo({ onClick, dark }: { onClick?: () => void; dark?: boolean }) {
+  const isDark =
+    dark ??
+    (typeof document !== "undefined" &&
+      document.documentElement.classList.contains("dark"));
+  const markSrc = isDark ? "/staavlo-mark-light.svg" : "/staavlo-mark.svg";
+  return (
+    <button className="logo" onClick={onClick} aria-label="Staavlo home">
+      <span className="logo-mark">
+        <img src={markSrc} alt="" />
+      </span>
+      Staavlo
+    </button>
+  );
+}
+
 export function Button({
   children,
   kind = "primary",
