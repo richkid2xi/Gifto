@@ -3,7 +3,7 @@
   background: var(--gf-bg, #ffffff);
   color: var(--gf-text, #090909);
   font-family: var(--gf-font-body, "DM Sans", sans-serif);
-  padding: 24px 20px 48px;
+  padding: 32px 20px 48px;
 }
 
 .legal-page.dark,
@@ -13,7 +13,7 @@
 }
 
 .legal-page__topbar {
-  max-width: 720px;
+  max-width: 900px;
   margin: 0 auto 24px;
   display: flex;
   align-items: center;
@@ -41,22 +41,30 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  color: var(--gf-text, #090909);
 }
 
-.legal-page__theme span {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--gf-deep-green, #20463b);
-}
-
-.legal-page__theme.is-dark span {
-  background: var(--gf-lime, #d3f770);
+.legal-page__theme:hover {
+  background: var(--gf-surface, #f7f8f3);
 }
 
 .legal-page__article {
-  max-width: 720px;
+  max-width: 800px;
   margin: 0 auto;
+  background: var(--gf-surface, #f7f8f3);
+  border: 1px solid var(--gf-line, #dedfd8);
+  border-radius: 24px;
+  padding: 40px 48px;
+  box-shadow: 0 16px 50px rgba(23, 30, 20, 0.08);
+}
+
+.legal-page.dark .legal-page__article,
+.dark .legal-page__article {
+  background: var(--gf-surface, #151715);
+}
+
+.legal-page__article .logo {
+  margin-bottom: 20px;
 }
 
 .legal-page__eyebrow {
@@ -75,6 +83,7 @@
   font-weight: 800;
   line-height: 1.08;
   margin: 0 0 18px;
+  color: var(--gf-text, #090909);
 }
 
 .legal-page__links {
@@ -113,7 +122,7 @@
   font-size: 20px;
   font-weight: 700;
   color: var(--gf-text, #090909);
-  margin: 24px 0 8px;
+  margin: 28px 0 8px;
 }
 
 .legal-copy p {
@@ -125,31 +134,37 @@
   align-items: end;
   justify-content: space-between;
   gap: 16px;
-  padding: 20px;
+  padding: 24px;
   margin-bottom: 18px;
   border-radius: 16px;
-  background: var(--gf-surface, #f7f8f3);
-  color: var(--gf-text, #090909);
+  background: var(--gf-deep-green, #20463b);
+  color: #ffffff;
 }
 
 .fee-callout strong {
   font-family: var(--gf-font-heading, "Manrope Variable", sans-serif);
-  font-size: 42px;
+  font-size: 48px;
   font-weight: 800;
   line-height: 1;
+  color: var(--gf-lime, #d3f770);
 }
 
 .fee-callout span {
-  max-width: 180px;
+  max-width: 200px;
   text-align: right;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--gf-text-muted, #6f746f);
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
 }
 
 @media (max-width: 767px) {
   .legal-page {
     padding: 20px 16px 40px;
+  }
+
+  .legal-page__article {
+    padding: 28px 20px;
+    border-radius: 20px;
   }
 
   .fee-callout {

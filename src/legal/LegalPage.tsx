@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 
 import { feePercent } from "../lib/claim/constants";
+import { StaavloLogo } from "../components/AppShared";
+import { Sun, Moon } from "../components/Icons";
 import "./legal.css";
 
 const THEME_KEY = "gifto-theme";
@@ -35,17 +37,20 @@ export default function LegalPage({ type }: { type: "terms" | "privacy" | "fees"
         </Link>
         <button
           type="button"
-          className={`legal-page__theme ${dark ? "is-dark" : ""}`}
+          className="legal-page__theme"
           onClick={() => setDark((value) => !value)}
-          aria-label="Toggle dark theme"
+          aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
           aria-pressed={dark}
         >
-          <span />
+          {dark ? <Sun size={20} /> : <Moon size={20} />}
         </button>
       </div>
 
       <article className="legal-page__article">
-        <span className="legal-page__eyebrow">GIFTO · LEGAL</span>
+        <div style={{ marginBottom: 16 }}>
+          <StaavloLogo onClick={() => (window.location.href = "/")} dark={dark} />
+        </div>
+        <span className="legal-page__eyebrow">STAAVLO · LEGAL</span>
         <h1>{title}</h1>
 
         <nav className="legal-page__links" aria-label="Legal pages">
@@ -63,7 +68,7 @@ export default function LegalPage({ type }: { type: "terms" | "privacy" | "fees"
         {type === "terms" && (
           <div className="legal-copy">
             <p>
-              By using Gifto, you confirm that you are legally able to send the funds and that the
+              By using Staavlo, you confirm that you are legally able to send the funds and that the
               recipient information you provide is accurate.
             </p>
             <h2>Gift creation</h2>
@@ -74,11 +79,11 @@ export default function LegalPage({ type }: { type: "terms" | "privacy" | "fees"
             <h2>Payouts</h2>
             <p>
               Mobile money payouts depend on the recipient’s network and correct account details.
-              Gifto may pause a payout when checks are required to protect users.
+              Staavlo may pause a payout when checks are required to protect users.
             </p>
             <h2>Fees</h2>
             <p>
-              Gifto’s {feePercent()} service fee and any estimated delivery costs are shown before
+              Staavlo’s {feePercent()} service fee and any estimated delivery costs are shown before
               approval and included in your final quote.
             </p>
           </div>
@@ -86,7 +91,7 @@ export default function LegalPage({ type }: { type: "terms" | "privacy" | "fees"
 
         {type === "privacy" && (
           <div className="legal-copy">
-            <p>Gifto collects only the information required to create, deliver and support a gift.</p>
+            <p>Staavlo collects only the information required to create, deliver and support a gift.</p>
             <h2>Information we use</h2>
             <p>
               This can include wallet addresses, recipient names, mobile money numbers, transaction
@@ -109,10 +114,10 @@ export default function LegalPage({ type }: { type: "terms" | "privacy" | "fees"
           <div className="legal-copy">
             <div className="fee-callout">
               <strong>{feePercent()}</strong>
-              <span>Gifto service fee on every gift</span>
+              <span>Staavlo service fee on every gift</span>
             </div>
             <p>
-              This fee keeps Gifto operating, funds payout monitoring and helps us support senders
+              This fee keeps Staavlo operating, funds payout monitoring and helps us support senders
               and receivers when something goes wrong.
             </p>
             <h2>Other costs</h2>
