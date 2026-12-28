@@ -35,6 +35,8 @@ import {
 import { InstallAppButton } from "./components/InstallAppButton";
 import { Logo, Button, Modal, HealthBadge, Money, ThemeButton } from "./components/AppShared";
 import LandingPage from "./landing/LandingPage";
+import PeoplePage from "./landing/PeoplePage";
+import BusinessPage from "./landing/BusinessPage";
 import ConnectPage from "./connect/ConnectPage";
 import { PushNotifications } from "./components/PushNotifications";
 import { buildWhatsAppShareText, shareOnWhatsApp } from "./lib/whatsapp";
@@ -3164,6 +3166,20 @@ function AppContent() {
     return (
       <>
         <LandingPage go={go} dark={dark} setDark={setDark} />
+        <FloatingConverter />
+      </>
+    );
+  if (path === "/people")
+    return (
+      <>
+        <PeoplePage go={go} dark={dark} setDark={setDark} />
+        <FloatingConverter />
+      </>
+    );
+  if (path === "/business")
+    return (
+      <>
+        <BusinessPage go={go} dark={dark} setDark={setDark} />
         <FloatingConverter />
       </>
     );
