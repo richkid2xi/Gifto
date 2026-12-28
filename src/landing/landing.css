@@ -3924,6 +3924,36 @@
   z-index: 5;
 }
 
+.gf-hero__payout-pill__columns {
+  display: contents;
+}
+
+.gf-hero__payout-pill__divider {
+  display: none;
+}
+
+.gf-hero__payout-pill__top {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gf-hero__payout-pill__country {
+  font-weight: 700;
+}
+
+.gf-hero__payout-pill__status {
+  display: none;
+}
+
+.gf-hero__payout-pill__status--soon {
+  display: inline;
+}
+
+.gf-hero__payout-pill__status--soon::before {
+  content: "· ";
+}
+
 .gf-hero__payout-pill__label {
   padding-right: 10px;
   border-right: 1px solid rgba(255, 255, 255, 0.22);
@@ -7624,26 +7654,7 @@
 @media (max-width: 767px) {
   /* Hero payout tag */
   .gf-hero__payout-pill {
-    width: 100%;
-    max-width: 100%;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: auto auto;
-    gap: 6px 8px;
-    justify-items: center;
-    align-items: center;
-    text-align: center;
-    white-space: normal;
-    padding: 10px 12px;
-  }
-  .gf-hero__payout-pill__label {
-    grid-column: 1 / -1;
-    border-right: 0;
-    padding-right: 0;
-  }
-  .gf-hero__payout-pill__item {
-    width: 100%;
-    justify-content: center;
+    display: none;
   }
 
   /* Navbar: keep transparent at top; scrolled capsule comes from base rule */

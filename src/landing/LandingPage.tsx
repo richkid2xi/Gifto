@@ -275,13 +275,22 @@ export default function LandingPage({
             <HeroPayment reducedMotion={reducedMotion} />
             <div className="gf-hero__payout-pill" aria-label="Mobile money payouts">
               <span className="gf-hero__payout-pill__label">Mobile money payouts</span>
-              <span className="gf-hero__payout-pill__item">
-                <img src={ghanaFlag} alt="" className="gf-hero__payout-flag" />
-                Ghana
-              </span>
-              <span className="gf-hero__payout-pill__item">
-                <img src={kenyaFlag} alt="" className="gf-hero__payout-flag" />
-                Kenya · Coming soon
+              <span className="gf-hero__payout-pill__columns">
+                <span className="gf-hero__payout-pill__item">
+                  <span className="gf-hero__payout-pill__top">
+                    <img src={ghanaFlag} alt="" className="gf-hero__payout-flag" />
+                    <span className="gf-hero__payout-pill__country">Ghana</span>
+                  </span>
+                  <span className="gf-hero__payout-pill__status gf-hero__payout-pill__status--test">Test version</span>
+                </span>
+                <span className="gf-hero__payout-pill__divider" aria-hidden="true" />
+                <span className="gf-hero__payout-pill__item">
+                  <span className="gf-hero__payout-pill__top">
+                    <img src={kenyaFlag} alt="" className="gf-hero__payout-flag" />
+                    <span className="gf-hero__payout-pill__country">Kenya</span>
+                  </span>
+                  <span className="gf-hero__payout-pill__status gf-hero__payout-pill__status--soon">Coming soon</span>
+                </span>
               </span>
             </div>
           </div>
