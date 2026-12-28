@@ -1,4 +1,4 @@
-/* Gifto service worker for the /connect PWA scope. */
+/* Staavlo service worker for the /connect PWA scope. */
 const CONNECT_SCOPE = "/connect";
 
 self.addEventListener("install", (event) => {
@@ -16,7 +16,7 @@ self.addEventListener("push", (event) => {
   } catch {
     payload = {};
   }
-  const title = payload.title || "Gifto";
+  const title = payload.title || "Staavlo";
   const options = {
     body: payload.body || title,
     icon: payload.icon || "/icon-192.png",

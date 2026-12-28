@@ -1,6 +1,6 @@
 {
-  "name": "Gifto — Send Crypto Gifts",
-  "short_name": "Gifto",
+  "name": "Staavlo — Send Crypto Gifts",
+  "short_name": "Staavlo",
   "description": "Send crypto gifts by link. Recipients claim Ghana cedis straight to MoMo — no wallet needed.",
   "start_url": "/connect",
   "scope": "/connect",
