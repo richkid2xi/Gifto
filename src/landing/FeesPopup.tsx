@@ -87,7 +87,7 @@ export function FeesPopup({ open, onClose, serviceFeePercent }: FeesPopupProps) 
       >
         <header className="gf-fees-popup__header">
           <div>
-            <span className="gf-fees-popup__eyebrow">GIFTO · FEES</span>
+            <span className="gf-fees-popup__eyebrow">STAAVLO · FEES</span>
             <h2 id="gf-fees-popup-title">How fees work</h2>
           </div>
           <button
@@ -103,10 +103,10 @@ export function FeesPopup({ open, onClose, serviceFeePercent }: FeesPopupProps) 
         <div className="gf-fees-popup__body">
           <div className="gf-fees-popup__summary">
             <strong>{serviceFeePercent}%</strong>
-            <span>Gifto service fee on every gift</span>
+            <span>Staavlo service fee on every gift</span>
           </div>
           <p>
-            This fee keeps Gifto operating, funds payout monitoring and helps us support senders and
+            This fee keeps Staavlo operating, funds payout monitoring and helps us support senders and
             receivers when something goes wrong.
           </p>
           <section>
