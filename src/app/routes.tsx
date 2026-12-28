@@ -10,6 +10,8 @@ const routes: RouteObject[] = [
       return { Component: ClaimExperience };
     },
   },
+  { path: "/people", Component: LegacyApp },
+  { path: "/business", Component: LegacyApp },
   { path: "/terms", element: <LegalPage type="terms" /> },
   { path: "/privacy", element: <LegalPage type="privacy" /> },
   { path: "/fees", element: <LegalPage type="fees" /> },
