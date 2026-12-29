@@ -1,0 +1,31 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main, rebrand]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://user:pass@localhost:5432/placeholder
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.30.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run check:api
+      - run: pnpm exec tsc --noEmit
+      - run: |
+          for t in claim api-cache feedback paystack profile solana-config security wallet-feedback jupiter fonbnk routing; do
+            pnpm run "test:$t" || exit 1
+          done
+      - run: pnpm run build
