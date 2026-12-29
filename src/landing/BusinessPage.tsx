@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { useClient } from "@solana/react";
 import { useConnectedWallet } from "@solana/kit-plugin-wallet/react";
 import {
@@ -34,7 +34,11 @@ export default function BusinessPage({
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
   const [legal, setLegal] = useState<"terms" | "privacy" | "fees" | null>(null);
-  const [waitlistMessage, setWaitlistMessage] = useState("");
+  const [waitlistOpen, setWaitlistOpen] = useState(false);
+  const [waitlistEmail, setWaitlistEmail] = useState("");
+  const [waitlistLoading, setWaitlistLoading] = useState(false);
+  const [waitlistError, setWaitlistError] = useState("");
+  const [waitlistSuccess, setWaitlistSuccess] = useState(false);
   const [scrolled, setScrolled] = useState(() => window.scrollY > 10);
   const [team, setTeam] = useState([
     { name: "Ama Mensah", role: "Operations", amount: "GH₵ 4,200", status: "Confirmed" },
@@ -59,6 +63,7 @@ export default function BusinessPage({
   );
   const siteRef = useRef<HTMLElement>(null);
   const headerRef = useRef<HTMLElement>(null);
+  const [activePayrollFeature, setActivePayrollFeature] = useState(0);
 
   function StretchHeadline({ text, className }: { text: string; className?: string }) {
     let letterIndex = 0;
@@ -237,7 +242,40 @@ export default function BusinessPage({
     return () => window.clearInterval(id);
   }, []);
 
-  const showWaitlist = () => setWaitlistMessage("Waitlist coming soon.");
+  const openWaitlist = () => {
+    setWaitlistEmail("");
+    setWaitlistError("");
+    setWaitlistSuccess(false);
+    setWaitlistLoading(false);
+    setWaitlistOpen(true);
+  };
+
+  const submitWaitlist = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const email = waitlistEmail.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setWaitlistError("Enter a valid email address.");
+      return;
+    }
+    setWaitlistLoading(true);
+    setWaitlistError("");
+    try {
+      const response = await fetch("/api/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, list: "waitlist" }),
+      });
+      if (!response.ok) {
+        setWaitlistError("Could not join the waitlist. Try again.");
+        return;
+      }
+      setWaitlistSuccess(true);
+    } catch {
+      setWaitlistError("Could not join the waitlist. Try again.");
+    } finally {
+      setWaitlistLoading(false);
+    }
+  };
 
   const steps = [
     {
@@ -380,18 +418,17 @@ export default function BusinessPage({
             />
             <h2 className="gf-hero__subtitle">Payroll is coming soon.</h2>
             <p className="gf-hero__text">
-              Verify your business, add your team, and approve one payroll run. Staff confirm their
-              details before payday. Ghana first; Kenya coming soon.
+              For the diaspora paying workers across Africa. Fund payroll from your Solana wallet
+              and pay workers by mobile money. Starting with Ghana and Kenya.
             </p>
             <div className="gf-hero__buttons">
-              <Button kind="mint" onClick={showWaitlist}>
+              <Button kind="mint" onClick={openWaitlist}>
                 Join the waitlist <MdArrowForward size={16} />
               </Button>
               <Button kind="secondary" onClick={() => go("/people")}>
                 For people
               </Button>
             </div>
-            {waitlistMessage && <p className="gf-hero__text">{waitlistMessage}</p>}
           </div>
           <div className="gf-hero__visual">
             <div className="gf-hero__glow" aria-hidden="true" />
@@ -440,11 +477,11 @@ export default function BusinessPage({
           <div className="gf-who__intro" data-gf-reveal="fade">
             <SectionHeading
               title="Who payroll is for"
-              text="Built for teams in Ghana, starting with mobile money."
+              text="For the diaspora paying workers across Africa, starting with Ghana and Kenya."
               reveal
             />
             <p className="gf-who__lede">
-              Payroll starts in Ghana, paid by mobile money, funded from a Solana wallet.
+              Pay workers in Ghana and Kenya by mobile money, funded from a Solana wallet.
             </p>
           </div>
           <ol className="gf-who__list" data-gf-reveal="stair">
@@ -475,147 +512,50 @@ export default function BusinessPage({
 
       <section id="preview" className="gf-payroll container">
         <SectionHeading
-          title="Payroll dashboard"
-          text="A preview of the payroll dashboard. Payroll is coming soon."
+          title="Payroll features"
+          text="Upcoming payroll features. Payroll is coming soon."
           reveal
         />
-        <div className="gf-payroll__frame" data-gf-reveal="fade">
-          <div className="gf-payroll__panel">
-            <div className="gf-payroll__topbar">
-              <div className="gf-payroll__brand">
-                <span className="gf-payroll__mark" aria-hidden="true">
-                  <span />
-                </span>
-                <strong className="gf-payroll__window-title">Payroll dashboard</strong>
-              </div>
-              <div className="gf-payroll__badges">
-                <span className="gf-payroll__badge">Example</span>
-                <span className="gf-payroll__badge gf-payroll__badge--soon">Coming soon</span>
-              </div>
-            </div>
-            <div className="gf-payroll__body">
-              <aside className="gf-payroll__side" aria-hidden="true">
-                <span className="is-active">Overview</span>
-                <span>Team</span>
-                <span>Payroll run</span>
-              </aside>
-              <div className="gf-payroll__main">
-                <div className="gf-payroll__head">
-                  <span className="gf-payroll__kicker">Overview</span>
-                  <strong className="gf-payroll__title">Payroll run</strong>
-                  <p className="gf-payroll__sub">
-                    Add your team, confirm details, and approve one run.
-                  </p>
-                </div>
-                <div className="gf-payroll__tiles">
-                  <div className="gf-payroll__tile">
-                    <span className="gf-payroll__tile-label">Total payout</span>
-                    <strong className="gf-payroll__tile-value">
-                      GH₵ {total.toLocaleString()}
-                    </strong>
-                    <span className="gf-payroll__tile-meta">Example · 5 people</span>
-                  </div>
-                  <div className="gf-payroll__tile">
-                    <span className="gf-payroll__tile-label">Confirmed</span>
-                    <strong className="gf-payroll__tile-value">
-                      {team.filter((m) => m.status === "Confirmed" || m.status === "Paid").length}
-                    </strong>
-                    <span className="gf-payroll__tile-meta">Ready to pay</span>
-                  </div>
-                  <div className="gf-payroll__tile">
-                    <span className="gf-payroll__tile-label">Pending</span>
-                    <strong className="gf-payroll__tile-value">
-                      {team.filter((m) => m.status === "Pending").length}
-                    </strong>
-                    <span className="gf-payroll__tile-meta">Awaiting details</span>
-                  </div>
-                  <div className="gf-payroll__tile">
-                    <span className="gf-payroll__tile-label">Funding</span>
-                    <strong className="gf-payroll__tile-value">Solana wallet</strong>
-                    <span className="gf-payroll__tile-meta">Example</span>
-                  </div>
-                </div>
-                <div className="gf-payroll__chart" aria-hidden="true">
-                  <div className="gf-payroll__chart-head">
-                    <span>Payouts by month</span>
-                    <span className="gf-payroll__chart-live">
-                      <span className="gf-payroll__live-dot" />
-                      Live example
-                    </span>
-                  </div>
-                  <div className="gf-payroll__bars">
-                    {chartValues.map((value, index) => (
-                      <span
-                        key={index}
-                        className="gf-payroll__bar"
-                        style={{ height: `${value}%` }}
-                      />
-                    ))}
-                  </div>
-                </div>
-                <div className="gf-payroll__table-wrap">
-                  <div className="gf-payroll__team-head">
-                    <strong>Team</strong>
-                    <span>Staff confirm their details before payday.</span>
-                  </div>
-                  <table className="gf-payroll__table">
-                    <thead>
-                      <tr>
-                        <th>Name</th>
-                        <th>Role</th>
-                        <th>Amount</th>
-                        <th>Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {team.map((member) => (
-                        <tr key={member.name}>
-                          <td>
-                            <span className="gf-payroll__avatar" aria-hidden="true">
-                              {member.name
-                                .split(" ")
-                                .map((part) => part.charAt(0))
-                                .join("")}
-                            </span>
-                            {member.name}
-                          </td>
-                          <td>{member.role}</td>
-                          <td>{member.amount}</td>
-                          <td>
-                            <span
-                              className={`gf-payroll__status gf-payroll__status--${member.status.toLowerCase()}`}
-                            >
-                              {member.status}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <div className="gf-payroll__activity">
-                  <strong>Activity</strong>
-                  <ul className="gf-payroll__activity-list" aria-live="polite">
-                    {activity.map((item, index) => (
-                      <li key={`${item.text}-${index}`}>
-                        <span className="gf-payroll__activity-time">{item.time}</span>
-                        <span>{item.text}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="gf-payroll__foot">
-                  <span className="gf-payroll__foot-copy">
-                    Approve and pay everyone in one run.
-                  </span>
-                  <span className="gf-payroll__action">
-                    <MdLock size={14} /> Coming soon
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
+        <div className="gf-payroll__tabs" role="tablist" aria-label="Payroll features">
+          {[
+            { id: "team", title: "Team management", text: "Add workers and their mobile money details." },
+            { id: "confirm", title: "Staff confirmation", text: "Workers confirm their details before payday." },
+            { id: "run", title: "Payroll run", text: "Approve and pay everyone in one run." },
+            { id: "status", title: "Payout status", text: "Track each payout and retry if needed." },
+          ].map((feature, index) => (
+            <button
+              key={feature.id}
+              type="button"
+              role="tab"
+              aria-selected={activePayrollFeature === index}
+              aria-controls={`payroll-panel-${feature.id}`}
+              id={`payroll-tab-${feature.id}`}
+              className={`gf-payroll__tab${activePayrollFeature === index ? " is-active" : ""}`}
+              onClick={() => setActivePayrollFeature(index)}
+            >
+              {feature.title}
+            </button>
+          ))}
         </div>
+        {[
+          { id: "team", title: "Team management", text: "Add workers and their mobile money details." },
+          { id: "confirm", title: "Staff confirmation", text: "Workers confirm their details before payday." },
+          { id: "run", title: "Payroll run", text: "Approve and pay everyone in one run." },
+          { id: "status", title: "Payout status", text: "Track each payout and retry if needed." },
+        ].map((feature, index) => (
+          <div
+            key={feature.id}
+            id={`payroll-panel-${feature.id}`}
+            role="tabpanel"
+            aria-labelledby={`payroll-tab-${feature.id}`}
+            hidden={activePayrollFeature !== index}
+            className="gf-payroll__panel"
+          >
+            <h3 className="gf-payroll__panel-title">{feature.title}</h3>
+            <p className="gf-payroll__panel-text">{feature.text}</p>
+            <span className="gf-payroll__panel-badge">Coming soon</span>
+          </div>
+        ))}
       </section>
 
       <section id="safety" className="gf-looked-after container">
@@ -694,18 +634,13 @@ export default function BusinessPage({
             Be notified when payroll launches. Ghana first; Kenya coming soon.
           </p>
           <div className="gf-cta__buttons" data-gf-reveal="fade">
-            <Button kind="primary" onClick={showWaitlist}>
+            <Button kind="primary" onClick={openWaitlist}>
               Join the waitlist <MdArrowForward size={16} />
             </Button>
             <Button kind="secondary" onClick={() => go("/people")}>
               For people
             </Button>
           </div>
-          {waitlistMessage && (
-            <p className="gf-cta__text" role="status">
-              {waitlistMessage}
-            </p>
-          )}
         </div>
       </section>
 
@@ -732,15 +667,16 @@ export default function BusinessPage({
                 label: "Payroll preview",
                 onClick: () => document.querySelector("#preview")?.scrollIntoView({ behavior: "smooth" }),
               },
-              { label: "Join the waitlist", onClick: showWaitlist },
+              { label: "Join the waitlist", onClick: openWaitlist },
+              { label: "Blog", onClick: () => go("/blog") },
+              { label: "Changelog", onClick: () => go("/changelog") },
             ],
           },
           {
             title: "Supported",
             items: [
-              { label: "MTN Mobile Money" },
-              { label: "Telecel Cash" },
-              { label: "AT Money" },
+              { label: "Bitcoin" },
+              { label: "Ethereum" },
               { label: "SOL & USDC on Solana" },
               { label: "Kenya coming soon" },
             ],
@@ -762,6 +698,29 @@ export default function BusinessPage({
         ]}
         meta={["Price data by CoinGecko", "Built on Solana", "Running on Solana Devnet"]}
       />
+
+      {waitlistOpen && (
+        <Modal title="Join the waitlist" eyebrow="STAAVLO · WAITLIST" onClose={() => setWaitlistOpen(false)}>
+          <form className="gf-waitlist" onSubmit={submitWaitlist}>
+            <p>Enter your email to be notified when payroll launches.</p>
+            <input
+              type="email"
+              value={waitlistEmail}
+              onChange={(event) => setWaitlistEmail(event.target.value)}
+              placeholder="you@example.com"
+              disabled={waitlistLoading || waitlistSuccess}
+              required
+            />
+            {waitlistError && <p className="gf-waitlist__error" role="alert">{waitlistError}</p>}
+            {waitlistSuccess && <p className="gf-waitlist__success" role="status">Thanks. We will keep you posted.</p>}
+            {!waitlistSuccess && (
+              <Button kind="mint" disabled={waitlistLoading}>
+                {waitlistLoading ? "Joining…" : "Join the waitlist"}
+              </Button>
+            )}
+          </form>
+        </Modal>
+      )}
 
       {legal && <LegalModal type={legal} onClose={() => setLegal(null)} />}
     </main>

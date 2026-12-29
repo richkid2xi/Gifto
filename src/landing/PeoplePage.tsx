@@ -715,6 +715,8 @@ export default function PeoplePage({
             items: [
               { label: "Home", onClick: () => go("/") },
               { label: "For businesses", onClick: () => go("/business") },
+              { label: "Blog", onClick: () => go("/blog") },
+              { label: "Changelog", onClick: () => go("/changelog") },
               {
                 label: "How it works",
                 onClick: () => document.querySelector("#how")?.scrollIntoView({ behavior: "smooth" }),
@@ -732,9 +734,8 @@ export default function PeoplePage({
           {
             title: "Supported",
             items: [
-              { label: "MTN Mobile Money" },
-              { label: "Telecel Cash" },
-              { label: "AT Money" },
+              { label: "Bitcoin" },
+              { label: "Ethereum" },
               { label: "SOL & USDC on Solana" },
               { label: "Kenya coming soon" },
             ],

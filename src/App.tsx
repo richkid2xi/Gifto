@@ -37,6 +37,9 @@ import { Logo, Button, Modal, HealthBadge, Money, ThemeButton } from "./componen
 import LandingPage from "./landing/LandingPage";
 import PeoplePage from "./landing/PeoplePage";
 import BusinessPage from "./landing/BusinessPage";
+import ChangelogPage from "./landing/ChangelogPage";
+import BlogPage from "./landing/BlogPage";
+import BlogPostPage from "./landing/BlogPostPage";
 import ConnectPage from "./connect/ConnectPage";
 import { PushNotifications } from "./components/PushNotifications";
 import { buildWhatsAppShareText, shareOnWhatsApp } from "./lib/whatsapp";
@@ -351,6 +354,7 @@ function useRoute() {
     return () => window.removeEventListener("popstate", update);
   }, []);
   const go = (to: string) => {
+    (window as any).__staavloSpaNavigated = true;
     navigate(to);
     setPath(to);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -3183,6 +3187,26 @@ function AppContent() {
         <FloatingConverter />
       </>
     );
+  if (path === "/changelog")
+    return (
+      <>
+        <ChangelogPage go={go} dark={dark} setDark={setDark} />
+      </>
+    );
+  if (path === "/blog")
+    return (
+      <>
+        <BlogPage go={go} dark={dark} setDark={setDark} />
+      </>
+    );
+  if (path.startsWith("/blog/")) {
+    const slug = path.replace("/blog/", "");
+    return (
+      <>
+        <BlogPostPage slug={slug} go={go} dark={dark} setDark={setDark} />
+      </>
+    );
+  }
   if (path === "/connect") return <ConnectPage go={go} dark={dark} setDark={setDark} />;
   if (path === "/design-system") return <DesignSystemPage />;
   if (path === "/handoff") return <HandoffPage />;

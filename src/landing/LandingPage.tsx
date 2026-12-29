@@ -331,14 +331,11 @@ export default function LandingPage({
                         alt={groupIndex === 0 && repeatIndex === 0 ? "Backpack" : ""}
                         className="gf-partners-strip__logo"
                       />
-                      <span className="gf-partners-strip__brand">
-                        <img
-                          src="/partners/solana.svg"
-                          alt={groupIndex === 0 && repeatIndex === 0 ? "Solana" : ""}
-                          className="gf-partners-strip__logo"
-                        />
-                        <span className="gf-partners-strip__name">Solana</span>
-                      </span>
+                      <img
+                        src="/partners/solana.svg"
+                        alt={groupIndex === 0 && repeatIndex === 0 ? "Solana" : ""}
+                        className="gf-partners-strip__logo"
+                      />
                       <span className="gf-partners-strip__brand">
                         <img
                           src="/partners/coingecko.svg"
@@ -658,17 +655,17 @@ export default function LandingPage({
           {
             title: "Product",
             items: [
-              { label: "Home", onClick: () => go("/") },
               { label: "For people", onClick: () => go("/people") },
               { label: "For businesses", onClick: () => go("/business") },
+              { label: "Changelog", onClick: () => go("/changelog") },
+              { label: "Blog", onClick: () => go("/blog") },
             ],
           },
           {
             title: "Supported",
             items: [
-              { label: "MTN Mobile Money" },
-              { label: "Telecel Cash" },
-              { label: "AT Money" },
+              { label: "Bitcoin" },
+              { label: "Ethereum" },
               { label: "SOL & USDC on Solana" },
             ],
           },
