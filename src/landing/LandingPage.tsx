@@ -35,7 +35,7 @@ import LegalModal from "../legal/LegalModal";
 import { HeroPayment } from "./HeroPayment";
 import "./landing.css";
 
-function StretchHeadline({ text, className }: { text: string; className?: string }) {
+export function StretchHeadline({ text, className }: { text: string; className?: string }) {
   let letterIndex = 0;
   const words = text.split(" ");
   return (

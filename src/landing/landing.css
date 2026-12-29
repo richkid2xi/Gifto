@@ -6492,9 +6492,8 @@
   }
 }
 
-/* People and Business hero images: slide in from right once, then float 8px */
-.gf-people-hero__stage,
-.gf-business-hero__stage {
+/* People hero image: slide in from right once, then float 8px */
+.gf-people-hero__stage {
   animation:
     gfHeroImageIn 0.9s cubic-bezier(0.22, 0.61, 0.36, 1) both,
     gfHeroImageFloat 5.5s ease-in-out 0.9s infinite;
@@ -7369,8 +7368,9 @@
 /* Business fixes                                                              */
 /* -------------------------------------------------------------------------- */
 
-/* 2. Hero image: ~15% bigger on desktop, using the shared Home/People enter + float animation. */
+/* 2. Hero image: original size, no float. */
 .gf-business-hero__stage {
+  animation: none;
   max-width: 780px;
 }
 

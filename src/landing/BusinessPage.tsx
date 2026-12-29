@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { useClient } from "@solana/react";
 import { useConnectedWallet } from "@solana/kit-plugin-wallet/react";
 import {
@@ -20,6 +20,7 @@ import { Button, Modal, StaavloLogo, ThemeButton } from "../components/AppShared
 import { SectionHeading } from "../components/ui/SectionHeading";
 import { SiteFooter } from "./SiteFooter";
 import "./landing.css";
+import { StretchHeadline } from "./LandingPage";
 import LegalModal from "../legal/LegalModal";
 
 export default function BusinessPage({
@@ -65,36 +66,6 @@ export default function BusinessPage({
   const headerRef = useRef<HTMLElement>(null);
   const [activePayrollFeature, setActivePayrollFeature] = useState(0);
 
-  function StretchHeadline({ text, className }: { text: string; className?: string }) {
-    let letterIndex = 0;
-    const words = text.split(" ");
-    return (
-      <h1 className={className} aria-label={text}>
-        <span className="gf-hero__headline" aria-hidden="true">
-          {words.map((word, wordIndex) => (
-            <Fragment key={`${word}-${wordIndex}`}>
-              <span className="gf-hero__word">
-                {Array.from(word).map((letter, index) => {
-                  const currentIndex = letterIndex;
-                  letterIndex += 1;
-                  return (
-                    <span
-                      key={index}
-                      className="gf-hero__letter"
-                      style={{ "--gf-letter-index": currentIndex } as CSSProperties}
-                    >
-                      {letter}
-                    </span>
-                  );
-                })}
-              </span>
-              {wordIndex < words.length - 1 ? " " : null}
-            </Fragment>
-          ))}
-        </span>
-      </h1>
-    );
-  }
 
   const client = useClient<SolanaClient>();
   const connectedWallet = useConnectedWallet(client);
