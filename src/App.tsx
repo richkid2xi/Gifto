@@ -354,7 +354,6 @@ function useRoute() {
     return () => window.removeEventListener("popstate", update);
   }, []);
   const go = (to: string) => {
-    (window as any).__staavloSpaNavigated = true;
     navigate(to);
     setPath(to);
     window.scrollTo({ top: 0, behavior: "smooth" });
