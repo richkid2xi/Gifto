@@ -205,3 +205,12 @@ model PushSubscription {
 
   @@index([endpoint])
 }
+
+model WaitlistEntry {
+  id        String   @id @default(uuid()) @db.Uuid
+  email     String   @unique
+  list      String   @default("waitlist")
+  createdAt DateTime @default(now())
+
+  @@index([list, createdAt])
+}

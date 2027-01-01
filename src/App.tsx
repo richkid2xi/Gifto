@@ -37,6 +37,8 @@ import { Logo, Button, Modal, HealthBadge, Money, ThemeButton } from "./componen
 import LandingPage from "./landing/LandingPage";
 import PeoplePage from "./landing/PeoplePage";
 import BusinessPage from "./landing/BusinessPage";
+import CoveragePage from "./landing/CoveragePage";
+import { HelpPage, ProtectionPage, StatusPage } from "./landing/TrustPages";
 import ChangelogPage from "./landing/ChangelogPage";
 import BlogPage from "./landing/BlogPage";
 import BlogPostPage from "./landing/BlogPostPage";
@@ -954,7 +956,7 @@ function formatTransferDate(value: string): string {
 function getTransferEventLabel(status: LiveTransferStatus): string {
   const labels: Record<LiveTransferStatus, string> = {
     PREPARING: "Transfer prepared",
-    LOCKED: "Escrow locked on Devnet",
+    LOCKED: "Escrow locked",
     CLAIMING: "Recipient claim locked",
     ESCROW_SETTLED: "Escrow released to treasury",
     PAYOUT_INITIATED: "Off-ramp payout initiated",
@@ -1123,7 +1125,7 @@ function Dashboard({ go }: { go: (to: string) => void }) {
         title="Your Gifto dashboard"
         text={
           walletAddress
-            ? "Live balances and confirmed transfers on Solana Devnet."
+            ? "Live balances and confirmed transfers."
             : "Connect a wallet to load your balances and transfer history."
         }
         action={
@@ -1155,7 +1157,7 @@ function Dashboard({ go }: { go: (to: string) => void }) {
         <section className="panel token-panel">
           <div className="panel-title">
             <div>
-              <span className="eyebrow">YOUR FUNDS · DEVNET</span>
+              <span className="eyebrow">YOUR FUNDS</span>
               <h2>Wallet balance</h2>
             </div>
             {walletAddress && (
@@ -1181,7 +1183,7 @@ function Dashboard({ go }: { go: (to: string) => void }) {
                 )}
                 <small>
                   {uiTokens.length > 0
-                    ? `${uiTokens.length} assets read from Solana Devnet${
+                    ? `${uiTokens.length} assets read from your wallet${
                         balances.unpricedAssets &&
                         balances.unpricedAssets.filter((u) => isAssetUiEnabled(u as GiftAsset))
                           .length > 0
@@ -1364,7 +1366,7 @@ function Dashboard({ go }: { go: (to: string) => void }) {
       <section className="panel recent-panel">
         <div className="panel-title">
           <div>
-            <span className="eyebrow">LATEST · DEVNET</span>
+            <span className="eyebrow">LATEST</span>
             <h2>Recent transfers</h2>
           </div>
           <button onClick={() => go("/app/gifts")}>
@@ -1391,7 +1393,7 @@ function Dashboard({ go }: { go: (to: string) => void }) {
         {walletAddress && !transfersLoading && !transfersError && transfers?.length === 0 && (
           <EmptyState
             title="No transfers yet"
-            text="Confirmed Devnet transfers from this wallet will appear here."
+            text="Confirmed transfers from this wallet will appear here."
             action={<Button onClick={() => go("/app/send")}>Send a gift</Button>}
           />
         )}
@@ -1618,7 +1620,7 @@ function SendWhat({
               ? "Loading balance…"
               : liveToken
                 ? `${liveToken.balance} ${asset}${liveToken.valueGhs !== null ? ` · ${formatGhs(Number(liveToken.valueGhs))}` : ""}`
-                : "Solana Devnet asset";
+                : "Supported asset";
           return (
             <button
               className={selected === asset ? "selected" : ""}
@@ -1947,7 +1949,7 @@ function SendReview({
     }
     if (preparedTransfer && pendingSignature) {
       setSigning(true);
-      setSigningStage("Confirming on Devnet…");
+      setSigningStage("Confirming transaction…");
       setActionError("");
       try {
         const confirmed = await confirmLiveTransfer(preparedTransfer.transferId, pendingSignature);
@@ -2012,7 +2014,7 @@ function SendReview({
         clearTimeout(timeoutId);
         const signature = sent.context.signature;
         setPendingSignature(signature);
-        setSigningStage("Confirming on Devnet…");
+        setSigningStage("Confirming transaction…");
         const confirmed = await confirmLiveTransfer(prepared.transferId, signature);
         onCreate(prepared, confirmed, quoteForTransfer);
         go(`/app/send/done/${confirmed.transferId}`);
@@ -2037,7 +2039,7 @@ function SendReview({
     <SendLayout
       step={3}
       title="One last look"
-      text="Review the live conversion and approve the Devnet escrow in your wallet."
+      text="Review the live conversion and approve the escrow in your wallet."
     >
       <div className="quote-card">
         <span className="live-dot">
@@ -2103,7 +2105,7 @@ function SendReview({
         <div className="tip">
           <ShieldCheck />
           <div>
-            <strong>Devnet escrow</strong>
+            <strong>Escrow</strong>
             <p>Your approved gift amount is held by the program until claim or expiry.</p>
           </div>
         </div>
@@ -2111,7 +2113,7 @@ function SendReview({
       <div className="timing-hint">
         <Clock3 />
         <span>
-          <strong>Important</strong> This Devnet flow locks tokens only. It does not initiate a
+          <strong>Important</strong> This flow locks tokens only. It does not initiate a
           mobile-money payout or charge service and delivery fees.
         </span>
       </div>
@@ -2193,7 +2195,7 @@ function LinkReady({
     return (
       <EmptyState
         title="Gift link unavailable"
-        text="This transfer has not been confirmed on Devnet."
+        text="This transfer has not been confirmed."
         action={<Button onClick={() => go("/app/send/review")}>Return to review</Button>}
       />
     );
@@ -2203,7 +2205,7 @@ function LinkReady({
       <div className="success-icon">
         <Check />
       </div>
-      <span className="eyebrow">GIFT CREATED · DEVNET</span>
+      <span className="eyebrow">GIFT CREATED</span>
       <h1>Your link is ready.</h1>
       <p>
         {draft.recipient}’s GH¢{draft.amount.toFixed(2)} is locked and waiting.
@@ -2325,7 +2327,7 @@ function GiftsPage({ go }: { go: (to: string) => void }) {
   return (
     <>
       <PageHeading
-        eyebrow="YOUR TRANSFERS · DEVNET"
+        eyebrow="YOUR TRANSFERS"
         title="Your transfers, in one place."
         text="Only transfers recorded for your connected wallet are shown."
         action={
@@ -2412,7 +2414,7 @@ function GiftsPage({ go }: { go: (to: string) => void }) {
             text={
               transfers?.length
                 ? "Change the status filter or search term."
-                : "Confirmed Devnet transfers from this wallet will appear here."
+                : "Confirmed transfers from this wallet will appear here."
             }
             action={
               !transfers?.length ? (
@@ -2543,7 +2545,7 @@ function GiftDetail({
       <PageHeading
         eyebrow={`${giftId} · ${status.toUpperCase()}`}
         title={isLocalDraft ? `${recipient}’s gift` : "Gift transfer"}
-        text={`Created ${formatTransferDate(transfer.createdAt)} on Solana Devnet.`}
+        text={`Created ${formatTransferDate(transfer.createdAt)}.`}
         action={
           claimUrl ? (
             <Button
@@ -2597,7 +2599,7 @@ function GiftDetail({
                   {escrowEvent
                     ? formatTransferDate(escrowEvent.createdAt)
                     : transfer.transactionSignature
-                      ? "Confirmed on Solana Devnet"
+                      ? "Confirmed on-chain"
                       : "Not confirmed"}
                 </small>
               </div>
@@ -2645,7 +2647,7 @@ function GiftDetail({
             </span>
             <span>
               <label>Gifto / delivery fees</label>
-              <strong>Not charged on Devnet</strong>
+              <strong>Not charged</strong>
             </span>
             <span>
               <label>PIN protected</label>
@@ -2681,7 +2683,7 @@ function GiftDetail({
             onClick={() => void reclaimGift()}
           >
             {reclaiming
-              ? "Reclaiming on Devnet…"
+              ? "Reclaiming…"
               : transfer.status === "REFUNDED"
                 ? "Reclaimed to wallet"
                 : isExpiredLocked
@@ -2698,7 +2700,7 @@ function GiftDetail({
       <section className="receipt-card">
         <div>
           <Logo />
-          <span>DEVNET TRANSFER</span>
+          <span>ESCROW TRANSFER</span>
         </div>
         <h3>{isLocalDraft ? `Gift for ${recipient}` : "Solana escrow transfer"}</h3>
         <Money
@@ -3186,6 +3188,14 @@ function AppContent() {
         <FloatingConverter />
       </>
     );
+  if (path === "/coverage")
+    return <CoveragePage go={go} dark={dark} setDark={setDark} />;
+  if (path === "/status")
+    return <StatusPage go={go} dark={dark} setDark={setDark} />;
+  if (path === "/protection")
+    return <ProtectionPage go={go} dark={dark} setDark={setDark} />;
+  if (path === "/help")
+    return <HelpPage go={go} dark={dark} setDark={setDark} />;
   if (path === "/changelog")
     return (
       <>

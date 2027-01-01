@@ -408,7 +408,7 @@ function OpenGift({
         <h1>
           <AmountCount amount={receiverAmount(gift)} />
         </h1>
-        <p>{gift.isLive ? "Locked on Solana Devnet" : "Ready to send to your MoMo"}</p>
+        <p>{gift.isLive ? "Locked in escrow" : "Ready to send to your MoMo"}</p>
       </div>
       <ActionButton onClick={() => navigate(`/claim/${gift.id}/receive${window.location.search}`)}>
         Receive money <ArrowRight />

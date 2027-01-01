@@ -196,7 +196,7 @@ export function describeSignError(error: unknown): string {
       return `This transfer is in state '${error.message.split("'")[1]}' and cannot be confirmed.`;
     }
     if (error.code === "transaction_unconfirmed") {
-      return "The escrow transaction is waiting for Devnet confirmation. Please wait a moment and try again.";
+      return "The escrow transaction is waiting for confirmation. Please wait a moment and try again.";
     }
     if (error.code === "transaction_failed") {
       return "The on-chain transaction failed (reverted). Your funds remain in your wallet. Try again with a funded wallet.";

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useClient } from "@solana/react";
 import { useConnectedWallet } from "@solana/kit-plugin-wallet/react";
 import {
@@ -14,9 +14,14 @@ import {
   MdVerified,
 } from "react-icons/md";
 import { InstallAppButton } from "../components/InstallAppButton";
+import { useHeroGridLight } from "./useHeroGridLight";
+import { HeroGridTrail } from "./HeroGridTrail";
+import { useCardLight } from "./useCardLight";
+import { BusinessVerificationVisual, PayrollFeaturePreview, type PayrollFeatureId } from "./PayrollPreviews";
+import { WaitlistSection, scrollToWaitlist } from "./WaitlistSection";
 import { readSenderDisplayName } from "../lib/senderProfile";
 import { type SolanaClient } from "../lib/solana/client";
-import { Button, Modal, StaavloLogo, ThemeButton } from "../components/AppShared";
+import { Button, StaavloLogo, ThemeButton } from "../components/AppShared";
 import { SectionHeading } from "../components/ui/SectionHeading";
 import { SiteFooter } from "./SiteFooter";
 import "./landing.css";
@@ -35,11 +40,6 @@ export default function BusinessPage({
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
   const [legal, setLegal] = useState<"terms" | "privacy" | "fees" | null>(null);
-  const [waitlistOpen, setWaitlistOpen] = useState(false);
-  const [waitlistEmail, setWaitlistEmail] = useState("");
-  const [waitlistLoading, setWaitlistLoading] = useState(false);
-  const [waitlistError, setWaitlistError] = useState("");
-  const [waitlistSuccess, setWaitlistSuccess] = useState(false);
   const [scrolled, setScrolled] = useState(() => window.scrollY > 10);
   const [team, setTeam] = useState([
     { name: "Ama Mensah", role: "Operations", amount: "GH₵ 4,200", status: "Confirmed" },
@@ -65,6 +65,8 @@ export default function BusinessPage({
   const siteRef = useRef<HTMLElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const [activePayrollFeature, setActivePayrollFeature] = useState(0);
+  useHeroGridLight(siteRef, reducedMotion);
+  useCardLight(siteRef, reducedMotion);
 
 
   const client = useClient<SolanaClient>();
@@ -213,41 +215,6 @@ export default function BusinessPage({
     return () => window.clearInterval(id);
   }, []);
 
-  const openWaitlist = () => {
-    setWaitlistEmail("");
-    setWaitlistError("");
-    setWaitlistSuccess(false);
-    setWaitlistLoading(false);
-    setWaitlistOpen(true);
-  };
-
-  const submitWaitlist = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const email = waitlistEmail.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setWaitlistError("Enter a valid email address.");
-      return;
-    }
-    setWaitlistLoading(true);
-    setWaitlistError("");
-    try {
-      const response = await fetch("/api/subscribe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, list: "waitlist" }),
-      });
-      if (!response.ok) {
-        setWaitlistError("Could not join the waitlist. Try again.");
-        return;
-      }
-      setWaitlistSuccess(true);
-    } catch {
-      setWaitlistError("Could not join the waitlist. Try again.");
-    } finally {
-      setWaitlistLoading(false);
-    }
-  };
-
   const steps = [
     {
       icon: <MdVerified size={18} />,
@@ -257,7 +224,7 @@ export default function BusinessPage({
     {
       icon: <MdAccountBalanceWallet size={18} />,
       title: "Add your team",
-      text: "Add your staff and their payment details.",
+      text: "Add your staff and how they get paid.",
     },
     {
       icon: <MdCheck size={18} />,
@@ -267,7 +234,7 @@ export default function BusinessPage({
     {
       icon: <MdPayments size={18} />,
       title: "Approve and pay everyone",
-      text: "Approve and pay the whole team in one run.",
+      text: "Approve once and pay the whole team.",
     },
   ];
 
@@ -278,19 +245,15 @@ export default function BusinessPage({
     ],
     [
       "Does the business need a wallet?",
-      "Yes. The business connects a Solana wallet to fund payroll.",
+      "Yes. The business connects a crypto wallet to fund payroll.",
     ],
     [
       "How do staff receive their pay?",
-      "Staff receive money by mobile money. Bank payouts are coming soon.",
+      "Staff receive local money. More payout options are coming.",
     ],
     [
-      "Can I pay staff in Kenya?",
-      "Kenya is coming soon. Ghana is supported first.",
-    ],
-    [
-      "Is this real money?",
-      "Not yet. Staavlo currently runs on Solana Devnet, a test network.",
+      "Which countries can I pay staff in?",
+      "The supported countries are shown when you add a team member.",
     ],
   ];
 
@@ -308,6 +271,26 @@ export default function BusinessPage({
             </a>
             <a href="#safety" onClick={() => setOpen(false)}>
               Safety
+            </a>
+            <a
+              href="/coverage"
+              onClick={(event) => {
+                event.preventDefault();
+                setOpen(false);
+                go("/coverage");
+              }}
+            >
+              Coverage
+            </a>
+            <a
+              href="/help"
+              onClick={(event) => {
+                event.preventDefault();
+                setOpen(false);
+                go("/help");
+              }}
+            >
+              Help
             </a>
           </nav>
           <div className="gf-header__actions">
@@ -355,6 +338,26 @@ export default function BusinessPage({
             <a href="#safety" onClick={() => setOpen(false)}>
               Safety
             </a>
+            <a
+              href="/coverage"
+              onClick={(event) => {
+                event.preventDefault();
+                setOpen(false);
+                go("/coverage");
+              }}
+            >
+              Coverage
+            </a>
+            <a
+              href="/help"
+              onClick={(event) => {
+                event.preventDefault();
+                setOpen(false);
+                go("/help");
+              }}
+            >
+              Help
+            </a>
             <InstallAppButton />
             {authenticated ? (
               <a
@@ -377,6 +380,7 @@ export default function BusinessPage({
       </header>
 
       <section className="gf-hero">
+        <HeroGridTrail reducedMotion={reducedMotion} />
         <div className="gf-hero__inner container">
           <div className="gf-hero__copy">
             <span className="gf-hero__eyebrow">
@@ -389,11 +393,11 @@ export default function BusinessPage({
             />
             <h2 className="gf-hero__subtitle">Payroll is coming soon.</h2>
             <p className="gf-hero__text">
-              For the diaspora paying workers across Africa. Fund payroll from your Solana wallet
-              and pay workers by mobile money. Starting with Ghana and Kenya.
+              Pay your team across Africa from anywhere. Fund payroll from your crypto wallet and
+              your staff receive local money.
             </p>
             <div className="gf-hero__buttons">
-              <Button kind="mint" onClick={openWaitlist}>
+              <Button kind="mint" onClick={scrollToWaitlist}>
                 Join the waitlist <MdArrowForward size={16} />
               </Button>
               <Button kind="secondary" onClick={() => go("/people")}>
@@ -448,18 +452,18 @@ export default function BusinessPage({
           <div className="gf-who__intro" data-gf-reveal="fade">
             <SectionHeading
               title="Who payroll is for"
-              text="For the diaspora paying workers across Africa, starting with Ghana and Kenya."
+              text="For any business paying a team, near or far."
               reveal
             />
             <p className="gf-who__lede">
-              Pay workers in Ghana and Kenya by mobile money, funded from a Solana wallet.
+              Fund from your crypto wallet. Your team gets local money.
             </p>
           </div>
           <ol className="gf-who__list" data-gf-reveal="stair">
             {[
               { title: "Small businesses", text: "Pay a small team without a complex payroll system." },
               { title: "Startups", text: "Pay your early team as you grow." },
-              { title: "Remote teams", text: "Pay people in different locations from one run." },
+              { title: "Remote teams", text: "Pay people wherever they work, in one run." },
               { title: "Teams paying contractors", text: "Pay contractors alongside employees." },
             ].map((item, index) => (
               <li
@@ -484,12 +488,12 @@ export default function BusinessPage({
       <section id="preview" className="gf-payroll container">
         <SectionHeading
           title="Payroll features"
-          text="Upcoming payroll features. Payroll is coming soon."
+          text="What's coming with payroll."
           reveal
         />
         <div className="gf-payroll__tabs" role="tablist" aria-label="Payroll features">
           {[
-            { id: "team", title: "Team management", text: "Add workers and their mobile money details." },
+            { id: "team", title: "Team management", text: "Add workers and their payout details." },
             { id: "confirm", title: "Staff confirmation", text: "Workers confirm their details before payday." },
             { id: "run", title: "Payroll run", text: "Approve and pay everyone in one run." },
             { id: "status", title: "Payout status", text: "Track each payout and retry if needed." },
@@ -509,7 +513,7 @@ export default function BusinessPage({
           ))}
         </div>
         {[
-          { id: "team", title: "Team management", text: "Add workers and their mobile money details." },
+          { id: "team", title: "Team management", text: "Add workers and their payout details." },
           { id: "confirm", title: "Staff confirmation", text: "Workers confirm their details before payday." },
           { id: "run", title: "Payroll run", text: "Approve and pay everyone in one run." },
           { id: "status", title: "Payout status", text: "Track each payout and retry if needed." },
@@ -522,16 +526,21 @@ export default function BusinessPage({
             hidden={activePayrollFeature !== index}
             className="gf-payroll__panel"
           >
-            <h3 className="gf-payroll__panel-title">{feature.title}</h3>
-            <p className="gf-payroll__panel-text">{feature.text}</p>
-            <span className="gf-payroll__panel-badge">Coming soon</span>
+            <div className="gf-payroll__panel-grid">
+              <div className="gf-payroll__panel-copy">
+                <h3 className="gf-payroll__panel-title">{feature.title}</h3>
+                <p className="gf-payroll__panel-text">{feature.text}</p>
+              </div>
+              {activePayrollFeature === index && (
+                <PayrollFeaturePreview featureId={feature.id as PayrollFeatureId} />
+              )}
+            </div>
           </div>
         ))}
       </section>
 
       <section id="safety" className="gf-looked-after container">
         <SectionHeading title="Your payroll, looked after" text="What happens before and during payday." reveal />
-        <span className="gf-looked-after__soon">Coming soon</span>
         <div className="gf-looked-after__grid" data-gf-reveal="bg">
           <article className="gf-looked-after__card gf-looked-after__card--large" data-gf-reveal="fade">
             <span className="gf-looked-after__icon" aria-hidden="true">
@@ -541,6 +550,7 @@ export default function BusinessPage({
             <p className="gf-looked-after__text">
               Business accounts are verified before payroll runs.
             </p>
+            <BusinessVerificationVisual />
           </article>
           <article className="gf-looked-after__card" data-gf-reveal="fade" style={{ "--gf-reveal-delay": "60ms" } as CSSProperties}>
             <span className="gf-looked-after__icon" aria-hidden="true">
@@ -548,7 +558,7 @@ export default function BusinessPage({
             </span>
             <h3 className="gf-looked-after__title">Staff confirm details before payday</h3>
             <p className="gf-looked-after__text">
-              Staff confirm their details before payday.
+              Everyone checks their payout details before money moves.
             </p>
           </article>
           <article className="gf-looked-after__card" data-gf-reveal="fade" style={{ "--gf-reveal-delay": "120ms" } as CSSProperties}>
@@ -594,31 +604,16 @@ export default function BusinessPage({
         </div>
       </section>
 
-      <section className="gf-cta">
+      <section id="waitlist-cta" className="gf-cta">
         <div className="gf-cta__inner gf-cta__inner--dark" data-gf-reveal="bg">
-          <h2 className="gf-cta__title" data-gf-reveal="fade">
-            Payroll is coming soon.
-            <br />
-            Join the waitlist.
-          </h2>
-          <p className="gf-cta__text" data-gf-reveal="fade">
-            Be notified when payroll launches. Ghana first; Kenya coming soon.
-          </p>
-          <div className="gf-cta__buttons" data-gf-reveal="fade">
-            <Button kind="primary" onClick={openWaitlist}>
-              Join the waitlist <MdArrowForward size={16} />
-            </Button>
-            <Button kind="secondary" onClick={() => go("/people")}>
-              For people
-            </Button>
-          </div>
+          <WaitlistSection />
         </div>
       </section>
 
       <SiteFooter
         go={go}
         dark={dark}
-        description="Pay your team by mobile money with one payroll run. Funded from a Solana wallet."
+        description="Pay your whole team in one run. Fund with crypto, they receive local money."
         showInstall
         columns={[
           {
@@ -626,30 +621,22 @@ export default function BusinessPage({
             items: [
               { label: "Home", onClick: () => go("/") },
               { label: "For people", onClick: () => go("/people") },
+              { label: "Coverage", onClick: () => go("/coverage") },
+              { label: "Track transfer", onClick: () => go("/status") },
+              { label: "How your money is protected", onClick: () => go("/protection") },
+              { label: "Help", onClick: () => go("/help") },
               {
-                label: "How it works",
-                onClick: () => document.querySelector("#how")?.scrollIntoView({ behavior: "smooth" }),
+                label: "Join the waitlist",
+                onClick: scrollToWaitlist,
               },
-              {
-                label: "Who it's for",
-                onClick: () => document.querySelector("#who")?.scrollIntoView({ behavior: "smooth" }),
-              },
-              {
-                label: "Payroll preview",
-                onClick: () => document.querySelector("#preview")?.scrollIntoView({ behavior: "smooth" }),
-              },
-              { label: "Join the waitlist", onClick: openWaitlist },
-              { label: "Blog", onClick: () => go("/blog") },
-              { label: "Changelog", onClick: () => go("/changelog") },
             ],
           },
           {
             title: "Supported",
             items: [
-              { label: "Bitcoin" },
-              { label: "Ethereum" },
-              { label: "SOL & USDC on Solana" },
-              { label: "Kenya coming soon" },
+              { label: "Available at launch: SOL and USDC on Solana." },
+              { label: "Coming later: Bitcoin and Ethereum." },
+              { label: "More countries coming soon" },
             ],
           },
           {
@@ -667,31 +654,8 @@ export default function BusinessPage({
             ],
           },
         ]}
-        meta={["Price data by CoinGecko", "Built on Solana", "Running on Solana Devnet"]}
+        meta={["Staavlo Ltd.", "hello@staavlo.com"]}
       />
-
-      {waitlistOpen && (
-        <Modal title="Join the waitlist" eyebrow="STAAVLO · WAITLIST" onClose={() => setWaitlistOpen(false)}>
-          <form className="gf-waitlist" onSubmit={submitWaitlist}>
-            <p>Enter your email to be notified when payroll launches.</p>
-            <input
-              type="email"
-              value={waitlistEmail}
-              onChange={(event) => setWaitlistEmail(event.target.value)}
-              placeholder="you@example.com"
-              disabled={waitlistLoading || waitlistSuccess}
-              required
-            />
-            {waitlistError && <p className="gf-waitlist__error" role="alert">{waitlistError}</p>}
-            {waitlistSuccess && <p className="gf-waitlist__success" role="status">Thanks. We will keep you posted.</p>}
-            {!waitlistSuccess && (
-              <Button kind="mint" disabled={waitlistLoading}>
-                {waitlistLoading ? "Joining…" : "Join the waitlist"}
-              </Button>
-            )}
-          </form>
-        </Modal>
-      )}
 
       {legal && <LegalModal type={legal} onClose={() => setLegal(null)} />}
     </main>

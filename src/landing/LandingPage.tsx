@@ -22,8 +22,6 @@ import {
   MdStorefront,
 } from "react-icons/md";
 import { SiBitcoin, SiEthereum } from "react-icons/si";
-import ghanaFlag from "flag-icons/flags/4x3/gh.svg";
-import kenyaFlag from "flag-icons/flags/4x3/ke.svg";
 import { InstallAppButton } from "../components/InstallAppButton";
 import { readSenderDisplayName } from "../lib/senderProfile";
 import { type SolanaClient } from "../lib/solana/client";
@@ -33,6 +31,8 @@ import { SectionHeading } from "../components/ui/SectionHeading";
 import { SiteFooter } from "./SiteFooter";
 import LegalModal from "../legal/LegalModal";
 import { HeroPayment } from "./HeroPayment";
+import { HeroGridTrail } from "./HeroGridTrail";
+import { useCardLight } from "./useCardLight";
 import "./landing.css";
 
 export function StretchHeadline({ text, className }: { text: string; className?: string }) {
@@ -195,6 +195,7 @@ export default function LandingPage({
     hero.addEventListener("pointermove", onMove);
     return () => hero.removeEventListener("pointermove", onMove);
   }, [reducedMotion]);
+  useCardLight(siteRef, reducedMotion);
   const uses = [
     {
       icon: <MdFavorite size={22} />,
@@ -224,7 +225,7 @@ export default function LandingPage({
     {
       icon: <MdStorefront size={22} />,
       title: "Freelance work",
-      text: "Pay for services and freelance work.",
+      text: "Pay freelancers and service providers.",
     },
     {
       icon: <MdLocalHospital size={22} />,
@@ -241,8 +242,8 @@ export default function LandingPage({
   const roadmap = [
     {
       icon: <MdOutlinePublic size={22} />,
-      title: "Kenya",
-      text: "Mobile money payouts.",
+      title: "More countries",
+      text: "New places to receive money.",
     },
     {
       icon: <MdOutlineAccountBalance size={22} />,
@@ -276,6 +277,7 @@ export default function LandingPage({
         accountName={accountName}
       />
       <section className="gf-hero">
+        <HeroGridTrail reducedMotion={reducedMotion} />
         <div className="gf-hero__inner container">
           <div className="gf-hero__copy">
             <StretchHeadline
@@ -283,8 +285,8 @@ export default function LandingPage({
               text="Send crypto, they receive local money."
             />
             <p className="gf-hero__text">
-              You fund the transfer in SOL or USDC on Solana, we create a private link, and the
-              person you choose receives local money.
+              Pay with crypto from your wallet, share a private link, and the person you choose
+              receives local money.
             </p>
             <div className="gf-hero__buttons">
               <Button kind="mint" onClick={() => go("/people")}>
@@ -297,12 +299,11 @@ export default function LandingPage({
           </div>
           <div className="gf-hero__visual">
             <div className="gf-hero__glow" aria-hidden="true" />
-            <div className="gf-hero__grid" aria-hidden="true" />
             <HeroPayment reducedMotion={reducedMotion} />
           </div>
         </div>
         <div className="gf-partners-strip container" aria-label="Built with" data-gf-reveal="fade">
-          <span className="gf-partners-strip__label">Built with</span>
+          <span className="gf-partners-strip__label">Built on</span>
           <div className="gf-partners-strip__viewport">
             <div className="gf-partners-strip__track">
               {[0, 1].map((groupIndex) => (
@@ -366,7 +367,7 @@ export default function LandingPage({
             </span>
             <span className="gf-path__kicker">For people</span>
             <h3 className="gf-path__title">Send money</h3>
-            <p className="gf-path__text">Send money with a link. No sign-up to send.</p>
+            <p className="gf-path__text">Send with a link. No sign-up needed.</p>
             <ul className="gf-path__points">
               <li>
                 <MdCheck size={16} aria-hidden="true" />
@@ -374,11 +375,11 @@ export default function LandingPage({
               </li>
               <li>
                 <MdCheck size={16} aria-hidden="true" />
-                Connect a Solana wallet and enter an amount.
+                Connect your wallet and enter an amount.
               </li>
               <li>
                 <MdCheck size={16} aria-hidden="true" />
-                They claim with a mobile money number, no wallet.
+                They claim it as local money. No crypto wallet needed.
               </li>
             </ul>
             <Button kind="primary" onClick={() => go("/people")}>
@@ -418,26 +419,21 @@ export default function LandingPage({
       </section>
 
       <section id="countries" className="gf-countries container">
-        <SectionHeading title="Where we operate" text="Ghana first; Kenya coming soon." reveal />
+        <SectionHeading title="How they get paid" text="Local money, sent where they can use it." reveal />
         <div className="gf-countries__grid">
           <article className="gf-country gf-country--live" data-gf-reveal="fade">
             <div className="gf-country__head">
-              <span className="gf-country__flag-wrap">
-                <img src={ghanaFlag} alt="Flag of Ghana" className="gf-country__flag" />
+              <span className="gf-country__flag-wrap" aria-hidden="true">
+                <MdPhoneAndroid size={20} />
               </span>
               <div>
-                <h3 className="gf-country__title">Ghana</h3>
-                <span className="gf-country__status">Available on Devnet</span>
+                <h3 className="gf-country__title">Mobile money</h3>
+                <span className="gf-country__status">Available</span>
               </div>
             </div>
             <p className="gf-country__text">
-              Send money to MTN MoMo, Telecel Cash and AT Money accounts in Ghana.
+              Straight to their mobile money account.
             </p>
-            <div className="gf-country__networks" aria-label="Supported mobile money networks">
-              <span>MTN MoMo</span>
-              <span>Telecel Cash</span>
-              <span>AT Money</span>
-            </div>
           </article>
           <article
             className="gf-country gf-country--soon"
@@ -445,15 +441,15 @@ export default function LandingPage({
             style={{ "--gf-reveal-delay": "90ms" } as CSSProperties}
           >
             <div className="gf-country__head">
-              <span className="gf-country__flag-wrap">
-                <img src={kenyaFlag} alt="Flag of Kenya" className="gf-country__flag" />
+              <span className="gf-country__flag-wrap" aria-hidden="true">
+                <MdOutlineAccountBalance size={20} />
               </span>
               <div>
-                <h3 className="gf-country__title">Kenya</h3>
+                <h3 className="gf-country__title">Bank payout</h3>
                 <span className="gf-country__status">Coming soon</span>
               </div>
             </div>
-            <p className="gf-country__text">Mobile money payouts for Kenya are coming soon.</p>
+            <p className="gf-country__text">Straight to their bank account.</p>
           </article>
         </div>
       </section>
@@ -461,7 +457,7 @@ export default function LandingPage({
       <section id="uses" className="gf-uses container">
         <SectionHeading
           title="What you can send money for"
-          text="One link works for everyday needs and big moments."
+          text="For everyday needs, work and big moments."
           reveal
         />
         <div className="gf-uses__grid" data-gf-reveal="stair">
@@ -486,7 +482,7 @@ export default function LandingPage({
       <section id="how" className="gf-flow container">
         <SectionHeading
           title="How your money travels"
-          text="From stablecoins in your wallet to local money in their hands."
+          text="From crypto in your wallet to local money in their hands."
           reveal
         />
         <div className="gf-flow__board" data-gf-reveal="fade">
@@ -495,8 +491,8 @@ export default function LandingPage({
               <span className="gf-flow__icon" aria-hidden="true">
                 <MdAccountBalanceWallet size={24} />
               </span>
-              <h3>You send stablecoins</h3>
-              <p>From your Solana wallet.</p>
+              <h3>You send crypto</h3>
+              <p>Straight from your wallet.</p>
             </li>
             <li className="gf-flow__link" aria-hidden="true">
               <span className="gf-flow__track">
@@ -509,7 +505,7 @@ export default function LandingPage({
                 <img src={dark ? "/staavlo-mark-light.svg" : "/staavlo-mark.svg"} alt="" />
               </span>
               <h3>Staavlo converts</h3>
-              <p>Stablecoins turn into local money.</p>
+              <p>We turn it into local money.</p>
             </li>
             <li className="gf-flow__link" aria-hidden="true">
               <span className="gf-flow__track">
@@ -522,10 +518,9 @@ export default function LandingPage({
                 <MdPhoneAndroid size={24} />
               </span>
               <h3>They receive local money</h3>
-              <p>To their mobile money account.</p>
+              <p>Paid to their local account.</p>
             </li>
           </ol>
-          <p className="gf-flow__note">Currently runs on Solana Devnet. No real money moves.</p>
         </div>
       </section>
 
@@ -562,9 +557,9 @@ export default function LandingPage({
             <div className="gf-why__intro" data-gf-reveal="fade">
               <h2 className="gf-why__title">Why Staavlo?</h2>
               <p className="gf-why__text">
-                Sending money to Africa usually means copying long addresses and hoping it
-                arrives. Staavlo turns stablecoins into a simple link for sending, or a single
-                payroll run for your team, paid out in local money.
+                Sending crypto usually means copying long addresses and hoping it arrives. Staavlo
+                makes it a simple link for one person, or a single payroll run for your team, paid
+                out in local money.
               </p>
             </div>
             <div className="gf-why__points">
@@ -575,7 +570,7 @@ export default function LandingPage({
               >
                 <h3 className="gf-why__point-title">Simple for the sender</h3>
                 <p className="gf-why__point-text">
-                  Send money with one link from your wallet, or pay your whole team in one run.
+                  Share one link, or pay your whole team in one run.
                 </p>
               </div>
               <div
@@ -585,7 +580,7 @@ export default function LandingPage({
               >
                 <h3 className="gf-why__point-title">Local money on arrival</h3>
                 <p className="gf-why__point-text">
-                  The receiver gets local money by mobile money. They do not need a wallet.
+                  They get local money. No crypto wallet needed.
                 </p>
               </div>
               <div
@@ -608,10 +603,10 @@ export default function LandingPage({
           <div className="gf-cta__grid">
             <div className="gf-cta__left">
               <h2 className="gf-cta__title" data-gf-reveal="fade">
-                Send money home, the simple way.
+                Send money, the simple way.
               </h2>
               <p className="gf-cta__text" data-gf-reveal="fade">
-                Connect your wallet, enter an amount and share one private link. They receive
+                Connect your wallet, enter an amount and share one private link. They get it in
                 local money.
               </p>
               <div className="gf-cta__buttons" data-gf-reveal="fade">
@@ -628,11 +623,11 @@ export default function LandingPage({
               <ul className="gf-cta__list">
                 <li>
                   <MdAccountBalanceWallet size={20} aria-hidden="true" />
-                  <span>A Solana wallet</span>
+                  <span>A supported crypto wallet</span>
                 </li>
                 <li>
                   <MdPhoneAndroid size={20} aria-hidden="true" />
-                  <span>The recipient's mobile money number</span>
+                  <span>The recipient's payout details</span>
                 </li>
                 <li>
                   <MdLink size={20} aria-hidden="true" />
@@ -643,30 +638,36 @@ export default function LandingPage({
           </div>
           <div className="gf-cta__divider" aria-hidden="true" />
           <p className="gf-cta__row" data-gf-reveal="fade">
-            Ghana first · Kenya coming soon · Bank payout coming soon
+            More places are being added · More payout options coming
           </p>
         </div>
       </section>
       <SiteFooter
         go={go}
         dark={dark}
-        description="Send stablecoins from your wallet. Your person receives local money by mobile money in Ghana."
+        description="Send crypto from anywhere. Recipients receive local money across Africa."
         columns={[
           {
             title: "Product",
             items: [
               { label: "For people", onClick: () => go("/people") },
               { label: "For businesses", onClick: () => go("/business") },
-              { label: "Changelog", onClick: () => go("/changelog") },
-              { label: "Blog", onClick: () => go("/blog") },
+              { label: "Coverage", onClick: () => go("/coverage") },
+              { label: "Track transfer", onClick: () => go("/status") },
+            ],
+          },
+          {
+            title: "Trust & Help",
+            items: [
+              { label: "How your money is protected", onClick: () => go("/protection") },
+              { label: "Help & support", onClick: () => go("/help") },
             ],
           },
           {
             title: "Supported",
             items: [
-              { label: "Bitcoin" },
-              { label: "Ethereum" },
-              { label: "SOL & USDC on Solana" },
+              { label: "Available now: SOL and USDC on Solana." },
+              { label: "Coming soon: Bitcoin and Ethereum." },
             ],
           },
           {
@@ -677,7 +678,7 @@ export default function LandingPage({
             ],
           },
         ]}
-        meta={["Built on Solana", "Running on Solana Devnet"]}
+        meta={["Staavlo Ltd.", "hello@staavlo.com"]}
         showInstall
       />
       {legal && <LegalModal type={legal} onClose={() => setLegal(null)} />}
@@ -811,6 +812,26 @@ function PublicNav({
               {section.label}
             </a>
           ))}
+          <a
+            href="/coverage"
+            onClick={(event) => {
+              event.preventDefault();
+              setOpen(false);
+              go("/coverage");
+            }}
+          >
+            Coverage
+          </a>
+          <a
+            href="/help"
+            onClick={(event) => {
+              event.preventDefault();
+              setOpen(false);
+              go("/help");
+            }}
+          >
+            Help
+          </a>
         </nav>
         <div className="gf-header__actions">
           <ThemeButton dark={dark} setDark={setDark} />
@@ -854,6 +875,26 @@ function PublicNav({
               {section.label}
             </a>
           ))}
+          <a
+            href="/coverage"
+            onClick={(event) => {
+              event.preventDefault();
+              setOpen(false);
+              go("/coverage");
+            }}
+          >
+            Coverage
+          </a>
+          <a
+            href="/help"
+            onClick={(event) => {
+              event.preventDefault();
+              setOpen(false);
+              go("/help");
+            }}
+          >
+            Help
+          </a>
           <InstallAppButton />
           {authenticated ? (
             <AccountAvatarLink go={go} initial={avatarInitial} name={accountName} />

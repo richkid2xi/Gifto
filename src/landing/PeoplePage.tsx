@@ -25,6 +25,9 @@ import {
   MdVerified,
 } from "react-icons/md";
 import { InstallAppButton } from "../components/InstallAppButton";
+import { useHeroGridLight } from "./useHeroGridLight";
+import { HeroGridTrail } from "./HeroGridTrail";
+import { useCardLight } from "./useCardLight";
 import { readSenderDisplayName } from "../lib/senderProfile";
 import { type SolanaClient } from "../lib/solana/client";
 import { Button, Modal, StaavloLogo, ThemeButton } from "../components/AppShared";
@@ -89,6 +92,8 @@ export default function PeoplePage({
   const beforeRef = useRef<HTMLElement>(null);
   const [stepProgress, setStepProgress] = useState(0);
   const [beforeCount, setBeforeCount] = useState(reducedMotion ? 3 : 0);
+  useHeroGridLight(siteRef, reducedMotion);
+  useCardLight(siteRef, reducedMotion);
   const currentPath = window.location.pathname || "/";
 
   const client = useClient<SolanaClient>();
@@ -283,12 +288,12 @@ export default function PeoplePage({
     {
       icon: <MdAccountBalanceWallet size={18} />,
       title: "Connect your wallet",
-      text: "Use a Solana wallet.",
+      text: "Use your crypto wallet.",
     },
     {
       icon: <MdPayments size={18} />,
-      title: "Choose your token and enter an amount",
-      text: "Choose your token and enter the amount.",
+      title: "Enter an amount",
+      text: "Pick your token and how much to send.",
     },
     {
       icon: <MdSend size={18} />,
@@ -298,7 +303,7 @@ export default function PeoplePage({
     {
       icon: <MdCheck size={18} />,
       title: "They receive it",
-      text: "They receive it by mobile money. Bank payouts are coming soon.",
+      text: "It arrives as local money. More payout options are coming.",
     },
   ];
 
@@ -321,14 +326,14 @@ export default function PeoplePage({
     {
       icon: <MdStorefront size={24} />,
       title: "Freelance work",
-      text: "Pay for services and freelance work.",
+      text: "Pay freelancers and service providers.",
     },
   ];
 
   const faqs = [
     [
       "Does the person receiving need a wallet?",
-      "No. They only need a mobile money number. Staavlo supports MTN, Telecel and AT Money in Ghana. Kenya is coming soon.",
+      "No. They only need their payout details. More places are being added.",
     ],
     [
       "What happens if they do not claim it?",
@@ -340,15 +345,11 @@ export default function PeoplePage({
     ],
     [
       "What if a payout fails?",
-      "The recipient can try again or change their mobile money number, or contact support.",
+      "The recipient can try again, update their payout details or contact support.",
     ],
     [
       "Can I send to a bank account?",
-      "Bank payouts are coming soon. Mobile money is supported first.",
-    ],
-    [
-      "Is this real money?",
-      "Not yet. Staavlo currently runs on Solana Devnet, a test network.",
+      "Bank payouts are coming soon.",
     ],
   ];
 
@@ -366,6 +367,26 @@ export default function PeoplePage({
             </a>
             <a href="#faq" onClick={() => setOpen(false)}>
               FAQ
+            </a>
+            <a
+              href="/coverage"
+              onClick={(event) => {
+                event.preventDefault();
+                setOpen(false);
+                go("/coverage");
+              }}
+            >
+              Coverage
+            </a>
+            <a
+              href="/help"
+              onClick={(event) => {
+                event.preventDefault();
+                setOpen(false);
+                go("/help");
+              }}
+            >
+              Help
             </a>
           </nav>
           <div className="gf-header__actions">
@@ -413,6 +434,26 @@ export default function PeoplePage({
             <a href="#faq" onClick={() => setOpen(false)}>
               FAQ
             </a>
+            <a
+              href="/coverage"
+              onClick={(event) => {
+                event.preventDefault();
+                setOpen(false);
+                go("/coverage");
+              }}
+            >
+              Coverage
+            </a>
+            <a
+              href="/help"
+              onClick={(event) => {
+                event.preventDefault();
+                setOpen(false);
+                go("/help");
+              }}
+            >
+              Help
+            </a>
             <InstallAppButton />
             {authenticated ? (
               <a
@@ -435,18 +476,19 @@ export default function PeoplePage({
       </header>
 
       <section className="gf-hero">
+        <HeroGridTrail reducedMotion={reducedMotion} />
         <div className="gf-hero__inner container">
           <div className="gf-hero__copy">
             <StretchHeadline
               className="gf-hero__title gf-hero__title--stretch"
-              text="Send money with a link."
+              text="Send crypto with a link."
             />
             <h2 className="gf-hero__subtitle">
               <span className="gf-hero__accent">No sign-up to send</span>
             </h2>
             <p className="gf-hero__text">
-              You fund the transfer, we create a private link, and the person you choose receives
-              money in their mobile money account. Ghana first; Kenya coming soon.
+              Pay from your crypto wallet anywhere, share a private link, and they receive local
+              money across Africa.
             </p>
             <div className="gf-hero__buttons">
               <Button kind="mint" onClick={() => go(sendTarget)}>
@@ -578,12 +620,12 @@ export default function PeoplePage({
             <ul className="gf-before__list">
               {[
                 {
-                  title: "Your Solana wallet",
+                  title: "Your crypto wallet",
                   text: "Connect a wallet with funds for the transfer.",
                 },
                 {
-                  title: "The recipient's mobile money number",
-                  text: "Know their network: MTN MoMo, Telecel Cash or AT Money.",
+                  title: "The recipient's payout details",
+                  text: "Have the details for how they'll be paid.",
                 },
                 {
                   title: "The private link",
@@ -637,7 +679,7 @@ export default function PeoplePage({
             </span>
             <h3 className="gf-care__card-title">If a payout fails</h3>
             <p className="gf-care__card-text">
-              The recipient can retry or change their mobile money number, or contact support.
+              The recipient can retry, update their payout details or contact support.
             </p>
           </article>
           <article className="gf-care__card">
@@ -691,7 +733,7 @@ export default function PeoplePage({
             Send them something.
           </h2>
           <p className="gf-cta__text" data-gf-reveal="fade">
-            Connect your wallet and send your first transfer on Devnet.
+            Connect your wallet and send your first transfer.
           </p>
           <div className="gf-cta__buttons" data-gf-reveal="fade">
             <Button kind="primary" onClick={() => go(sendTarget)}>
@@ -707,7 +749,7 @@ export default function PeoplePage({
       <SiteFooter
         go={go}
         dark={dark}
-        description="Send money to mobile money accounts with one private link. Funded from a Solana wallet, received in local money."
+        description="Send crypto with one private link. They receive local money."
         showInstall
         columns={[
           {
@@ -715,29 +757,18 @@ export default function PeoplePage({
             items: [
               { label: "Home", onClick: () => go("/") },
               { label: "For businesses", onClick: () => go("/business") },
-              { label: "Blog", onClick: () => go("/blog") },
-              { label: "Changelog", onClick: () => go("/changelog") },
-              {
-                label: "How it works",
-                onClick: () => document.querySelector("#how")?.scrollIntoView({ behavior: "smooth" }),
-              },
-              {
-                label: "Safety",
-                onClick: () => document.querySelector("#safety")?.scrollIntoView({ behavior: "smooth" }),
-              },
-              {
-                label: "Questions & FAQ",
-                onClick: () => document.querySelector("#faq")?.scrollIntoView({ behavior: "smooth" }),
-              },
+              { label: "Coverage", onClick: () => go("/coverage") },
+              { label: "Track transfer", onClick: () => go("/status") },
+              { label: "How your money is protected", onClick: () => go("/protection") },
+              { label: "Help", onClick: () => go("/help") },
             ],
           },
           {
             title: "Supported",
             items: [
-              { label: "Bitcoin" },
-              { label: "Ethereum" },
-              { label: "SOL & USDC on Solana" },
-              { label: "Kenya coming soon" },
+              { label: "Available now: SOL and USDC on Solana." },
+              { label: "Coming soon: Bitcoin and Ethereum." },
+              { label: "More countries coming soon" },
             ],
           },
           {
@@ -757,7 +788,7 @@ export default function PeoplePage({
             ],
           },
         ]}
-        meta={["Price data by CoinGecko", "Built on Solana", "Running on Solana Devnet"]}
+        meta={["Staavlo Ltd.", "hello@staavlo.com"]}
       />
 
       {legal && <LegalModal type={legal} onClose={() => setLegal(null)} />}

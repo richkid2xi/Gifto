@@ -3182,6 +3182,44 @@ async function sendPushToAll(payload: {
   }
 }
 
+const waitlistSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address.").max(254),
+  list: z.string().trim().min(1).max(40).default("waitlist"),
+});
+
+app.post("/api/subscribe", async (req, res, next) => {
+  try {
+    assertDatabaseConfigured();
+    const parsed = waitlistSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: {
+          code: "invalid_email",
+          message: "Enter a valid email address.",
+        },
+      });
+      return;
+    }
+    const email = parsed.data.email.toLowerCase();
+    const existing = await prisma.waitlistEntry.findUnique({ where: { email } });
+    if (existing) {
+      res.status(409).json({
+        error: {
+          code: "already_subscribed",
+          message: "You're already on the list.",
+        },
+      });
+      return;
+    }
+    await prisma.waitlistEntry.create({
+      data: { email, list: parsed.data.list },
+    });
+    res.status(201).json({ ok: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
 function escapeXml(value: string) {
   return value.replace(/[<>&"']/g, "").trim();
 }
