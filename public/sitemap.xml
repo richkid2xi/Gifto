@@ -2,26 +2,68 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://sendgifto.vercel.app/</loc>
-    <lastmod>2025-12-08</lastmod>
+    <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://sendgifto.vercel.app/terms</loc>
-    <lastmod>2025-12-08</lastmod>
+    <loc>https://sendgifto.vercel.app/people</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://sendgifto.vercel.app/business</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://sendgifto.vercel.app/coverage</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://sendgifto.vercel.app/protection</loc>
+    <lastmod>2027-01-02</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://sendgifto.vercel.app/help</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://sendgifto.vercel.app/status</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://sendgifto.vercel.app/blog</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://sendgifto.vercel.app/terms</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
   </url>
   <url>
     <loc>https://sendgifto.vercel.app/privacy</loc>
-    <lastmod>2025-12-08</lastmod>
+    <lastmod>2027-01-02</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
+    <priority>0.4</priority>
   </url>
   <url>
     <loc>https://sendgifto.vercel.app/fees</loc>
-    <lastmod>2025-12-08</lastmod>
+    <lastmod>2027-01-02</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
+    <priority>0.4</priority>
   </url>
 </urlset>

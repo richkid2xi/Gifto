@@ -1,24 +1,47 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 const CELL = 22;
 const ANGLE = -Math.PI / 4; // 45deg slant matching Staavlo logo bars
 const COS = Math.cos(ANGLE);
 const SIN = Math.sin(ANGLE);
 const CONFETTI_COUNT = 12;
+/** Logo cell fades after ~1.1s; user cells after ~1s. */
+const LOGO_FADE = 0.9;
+const USER_FADE = 1.0;
+/** Pointer distance that makes the mark hop away. */
+const EVADE_RADIUS = 44;
+/** The mark stays inside the hero, below the fixed header. */
+const TOP_SAFE = 112;
+const EDGE_SAFE = 24;
+/** Clear space around content. Smaller screens fall back to tighter margins. */
+const MARGINS = [30, 20, 12];
 
-export function HeroGridTrail({ reducedMotion }: { reducedMotion: boolean }) {
+type Spot = { x: number; y: number; col: number; row: number };
+type Box = { left: number; right: number; top: number; bottom: number; margin: number };
+
+const DEFAULT_KEEP_OUT =
+  '.gf-hero__copy, .gf-hero__visual, .gf-hero__payment, .gf-hero__payout-pill, .gf-hero__card, .gf-partners-strip, button, a, img';
+
+export function HeroGridTrail({
+  reducedMotion,
+  keepOutSelector,
+  topSafe,
+}: {
+  reducedMotion: boolean;
+  /** Content boxes the mark must never sit on. Defaults to the landing hero list. */
+  keepOutSelector?: string;
+  /** Smallest distance in px from the top of the container. Defaults to the hero header safe area. */
+  topSafe?: number;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [target, setTarget] = useState<{ x: number; y: number; col: number; row: number } | null>(
-    null,
-  );
+  const [target, setTarget] = useState<Spot | null>(null);
   const [caughtAt, setCaughtAt] = useState<{ x: number; y: number } | null>(null);
   const hesitatingUntilRef = useRef(0);
   const lastJumpRef = useRef(0);
-  const targetRef = useRef<{ x: number; y: number; col: number; row: number } | null>(null);
+  const targetRef = useRef<Spot | null>(null);
   const logoTrailRef = useRef<Map<string, number>>(new Map());
-  const pickSpotRef = useRef<(() => { x: number; y: number; col: number; row: number } | null) | null>(
-    null,
-  );
+  const pickSpotRef = useRef<(() => Spot | null) | null>(null);
+  const respawnRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     targetRef.current = target;
@@ -33,11 +56,20 @@ export function HeroGridTrail({ reducedMotion }: { reducedMotion: boolean }) {
 
     const userCells = new Map<string, number>();
     const logoCells = logoTrailRef.current;
+    const timers = new Set<number>();
     let rafId = 0;
     let lastTime = performance.now();
     let prevPos: { x: number; y: number } | null = null;
     let width = 0;
     let height = 0;
+
+    const later = (fn: () => void, ms: number) => {
+      const id = window.setTimeout(() => {
+        timers.delete(id);
+        fn();
+      }, ms);
+      timers.add(id);
+    };
 
     const toCell = (px: number, py: number): [number, number] => {
       const cx = px - width / 2;
@@ -50,40 +82,69 @@ export function HeroGridTrail({ reducedMotion }: { reducedMotion: boolean }) {
     const cellCenter = (col: number, row: number): [number, number] => {
       const u = (col + 0.5) * CELL;
       const v = (row + 0.5) * CELL;
-      // Inverse rotation (COS, SIN for +ANGLE = -ANGLE)
       const cx = u * COS + v * SIN;
       const cy = -u * SIN + v * COS;
       return [width / 2 + cx, height / 2 + cy];
     };
 
-    const pickOpenSpot = (): { x: number; y: number; col: number; row: number } | null => {
+    /** Content the mark must never sit on or behind (hero copy, photo, pill, buttons). */
+    const keepOutBoxes = (margin: number): Box[] => {
       const rect = hero.getBoundingClientRect();
-      if (rect.width < 120 || rect.height < 120) return null;
-      const blocked = Array.from(
-        hero.querySelectorAll<HTMLElement>(
-          ".gf-hero__copy, .gf-hero__visual, .gf-partners-strip, button, a",
-        ),
-      ).map((el) => {
-        const r = el.getBoundingClientRect();
-        return {
-          left: r.left - rect.left - 28,
-          right: r.right - rect.left + 28,
-          top: r.top - rect.top - 28,
-          bottom: r.bottom - rect.top + 28,
-        };
-      });
+      const selectors = keepOutSelector ?? DEFAULT_KEEP_OUT;
+      return Array.from(hero.querySelectorAll<HTMLElement>(selectors))
+        .filter((el) => !el.closest(".gf-catch-logo, .gf-catch-confetti"))
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          return {
+            left: r.left - rect.left,
+            right: r.right - rect.left,
+            top: r.top - rect.top,
+            bottom: r.bottom - rect.top,
+            margin,
+          };
+        });
+    };
 
-      for (let attempt = 0; attempt < 40; attempt++) {
-        const rx = 44 + Math.random() * Math.max(40, rect.width - 88);
-        const ry = 80 + Math.random() * Math.max(40, rect.height - 124);
-        const [col, row] = toCell(rx, ry);
-        const [x, y] = cellCenter(col, row);
-        if (x < 24 || x > rect.width - 24 || y < 68 || y > rect.height - 24) continue;
-        if ((userCells.get(`${col},${row}`) ?? 0) > 0.15) continue;
-        const hitsContent = blocked.some(
-          (b) => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom,
-        );
-        if (!hitsContent) return { x, y, col, row };
+    const hitsBox = (x: number, y: number, boxes: Box[]) =>
+      boxes.some(
+        (b) =>
+          x >= b.left - b.margin &&
+          x <= b.right + b.margin &&
+          y >= b.top - b.margin &&
+          y <= b.bottom + b.margin,
+      );
+
+    const minTop = topSafe ?? TOP_SAFE;
+
+    const inSafeArea = (x: number, y: number) =>
+      x >= EDGE_SAFE && x <= width - EDGE_SAFE && y >= minTop && y <= height - EDGE_SAFE;
+
+    const topSafePx = () => {
+      const rect = hero.getBoundingClientRect();
+      const header = document.querySelector<HTMLElement>(".gf-header");
+      if (!header) return minTop;
+      const headerBottom = header.getBoundingClientRect().bottom - rect.top;
+      return Math.max(minTop, headerBottom + 14);
+    };
+
+    const pickOpenSpot = (): Spot | null => {
+      const rect = hero.getBoundingClientRect();
+      if (rect.width < 240 || rect.height < 240) return null;
+      const minY = topSafePx() + CELL;
+      const maxY = height - EDGE_SAFE - CELL;
+      if (maxY <= minY) return null;
+      for (const margin of MARGINS) {
+        const boxes = keepOutBoxes(margin);
+        for (let attempt = 0; attempt < 70; attempt++) {
+          const rx = EDGE_SAFE + CELL + Math.random() * Math.max(40, width - (EDGE_SAFE + CELL) * 2);
+          const ry = minY + Math.random() * (maxY - minY);
+          const [col, row] = toCell(rx, ry);
+          const [x, y] = cellCenter(col, row);
+          if (!inSafeArea(x, y)) continue;
+          if ((userCells.get(`${col},${row}`) ?? 0) > 0.15) continue;
+          if (hitsBox(x, y, boxes)) continue;
+          return { x, y, col, row };
+        }
       }
       return null;
     };
@@ -102,17 +163,24 @@ export function HeroGridTrail({ reducedMotion }: { reducedMotion: boolean }) {
       }
     };
 
+    const litAt = (col: number, row: number) => (userCells.get(`${col},${row}`) ?? 0) > 0.15;
+
+    /**
+     * The mark is boxed in when the user has drawn a ring of trail cells around it:
+     * most of the 8 touching cells, or enough of the ring two cells away.
+     */
     const isBoxedIn = (col: number, row: number): boolean => {
-      let litNeighbors = 0;
-      for (let dc = -1; dc <= 1; dc++) {
-        for (let dr = -1; dr <= 1; dr++) {
-          if (dc === 0 && dr === 0) continue;
-          if ((userCells.get(`${col + dc},${row + dr}`) ?? 0) > 0.15) {
-            litNeighbors++;
-          }
+      let inner = 0;
+      let outer = 0;
+      for (let dc = -2; dc <= 2; dc++) {
+        for (let dr = -2; dr <= 2; dr++) {
+          const ring = Math.max(Math.abs(dc), Math.abs(dr));
+          if (ring === 0 || !litAt(col + dc, row + dr)) continue;
+          if (ring === 1) inner++;
+          else outer++;
         }
       }
-      return litNeighbors >= 5;
+      return inner >= 5 || inner + outer >= 12;
     };
 
     const resize = () => {
@@ -124,6 +192,25 @@ export function HeroGridTrail({ reducedMotion }: { reducedMotion: boolean }) {
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       draw(0);
+      // Keep the mark inside the hero and off the content after a resize.
+      const curr = targetRef.current;
+      if (curr) {
+        const [x, y] = cellCenter(curr.col, curr.row);
+        const safeBoxes = keepOutBoxes(MARGINS[0]);
+        const revalidated: Spot | null =
+          inSafeArea(x, y) && !hitsBox(x, y, safeBoxes)
+            ? { x, y, col: curr.col, row: curr.row }
+            : pickOpenSpot();
+        if (!revalidated) setTarget(null);
+        else if (
+          revalidated.x !== curr.x ||
+          revalidated.y !== curr.y ||
+          revalidated.col !== curr.col ||
+          revalidated.row !== curr.row
+        ) {
+          setTarget(revalidated);
+        }
+      }
     };
 
     const maybeEvade = (x: number, y: number) => {
@@ -131,13 +218,13 @@ export function HeroGridTrail({ reducedMotion }: { reducedMotion: boolean }) {
       if (reducedMotion || !curr) return;
       const now = performance.now();
       if (now < hesitatingUntilRef.current) return;
-      if (now - lastJumpRef.current < 180) return;
-      // Boxed in by the user's trail -> cannot escape!
+      if (now - lastJumpRef.current < 160) return;
+      // Boxed in by the user's trail -> it cannot escape, so the user can catch it.
       if (isBoxedIn(curr.col, curr.row)) return;
       const dist = Math.hypot(x - curr.x, y - curr.y);
-      if (dist < 68) {
-        if (Math.random() < 0.2) {
-          hesitatingUntilRef.current = now + 1150;
+      if (dist < EVADE_RADIUS) {
+        if (Math.random() < 0.18) {
+          hesitatingUntilRef.current = now + 1050;
           return;
         }
         lastJumpRef.current = now;
@@ -185,10 +272,10 @@ export function HeroGridTrail({ reducedMotion }: { reducedMotion: boolean }) {
       const start = Math.floor(-diag / CELL) * CELL;
       const end = Math.ceil(diag / CELL) * CELL;
 
-      // Logo trail cells (mint/teal #33cf96)
+      // Mark trail cells: mint/teal #33cf96 (different colour from the user's trail).
       if (logoCells.size > 0) {
         for (const [key, alpha] of logoCells) {
-          const next = alpha - dt * 1.4;
+          const next = alpha - dt * LOGO_FADE;
           if (next <= 0.01) {
             logoCells.delete(key);
             continue;
@@ -197,18 +284,18 @@ export function HeroGridTrail({ reducedMotion }: { reducedMotion: boolean }) {
           const [cStr, rStr] = key.split(",");
           const col = Number(cStr);
           const row = Number(rStr);
-          ctx.fillStyle = `rgba(51, 207, 150, ${(next * 0.24).toFixed(3)})`;
+          ctx.fillStyle = `rgba(51, 207, 150, ${(next * 0.3).toFixed(3)})`;
           ctx.fillRect(col * CELL, row * CELL, CELL, CELL);
-          ctx.strokeStyle = `rgba(51, 207, 150, ${(next * 0.5).toFixed(3)})`;
+          ctx.strokeStyle = `rgba(51, 207, 150, ${(next * 0.62).toFixed(3)})`;
           ctx.lineWidth = 1;
           ctx.strokeRect(col * CELL + 0.5, row * CELL + 0.5, CELL - 1, CELL - 1);
         }
       }
 
-      // User cursor/finger trail cells (lime #d3f770)
+      // User trail cells: lime #d3f770. Draw the user trail on top so a box stays visible.
       if (userCells.size > 0) {
         for (const [key, alpha] of userCells) {
-          const next = alpha - dt * 1.25;
+          const next = alpha - dt * USER_FADE;
           if (next <= 0.01) {
             userCells.delete(key);
             continue;
@@ -217,9 +304,9 @@ export function HeroGridTrail({ reducedMotion }: { reducedMotion: boolean }) {
           const [cStr, rStr] = key.split(",");
           const col = Number(cStr);
           const row = Number(rStr);
-          ctx.fillStyle = `rgba(211, 247, 112, ${(next * 0.22).toFixed(3)})`;
+          ctx.fillStyle = `rgba(211, 247, 112, ${(next * 0.24).toFixed(3)})`;
           ctx.fillRect(col * CELL, row * CELL, CELL, CELL);
-          ctx.strokeStyle = `rgba(211, 247, 112, ${(next * 0.45).toFixed(3)})`;
+          ctx.strokeStyle = `rgba(211, 247, 112, ${(next * 0.5).toFixed(3)})`;
           ctx.lineWidth = 1;
           ctx.strokeRect(col * CELL + 0.5, row * CELL + 0.5, CELL - 1, CELL - 1);
         }
@@ -275,6 +362,13 @@ export function HeroGridTrail({ reducedMotion }: { reducedMotion: boolean }) {
       setTarget(null);
     }
 
+    respawnRef.current = () => {
+      if (reducedMotion) return;
+      const spot = pickOpenSpot();
+      if (spot) setTarget(spot);
+      else later(() => respawnRef.current?.(), 900);
+    };
+
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(resize) : null;
     ro?.observe(hero);
 
@@ -289,9 +383,12 @@ export function HeroGridTrail({ reducedMotion }: { reducedMotion: boolean }) {
       hero.removeEventListener("pointerleave", onPointerLeave);
       hero.removeEventListener("touchmove", onTouchMove);
       hero.removeEventListener("touchend", onTouchEnd);
+      timers.forEach((id) => window.clearTimeout(id));
+      timers.clear();
+      respawnRef.current = null;
       if (rafId) cancelAnimationFrame(rafId);
     };
-  }, [reducedMotion]);
+  }, [reducedMotion, keepOutSelector, topSafe]);
 
   const handleCatch = () => {
     if (reducedMotion || !target) return;
@@ -301,16 +398,9 @@ export function HeroGridTrail({ reducedMotion }: { reducedMotion: boolean }) {
 
     const hero = canvasRef.current?.parentElement;
     hero?.classList.add("is-caught-glow");
-    window.setTimeout(() => {
-      hero?.classList.remove("is-caught-glow");
-    }, 2000);
-    window.setTimeout(() => {
-      setCaughtAt(null);
-    }, 1000);
-    window.setTimeout(() => {
-      const next = pickSpotRef.current?.();
-      if (next) setTarget(next);
-    }, 3500);
+    window.setTimeout(() => hero?.classList.remove("is-caught-glow"), 2000);
+    window.setTimeout(() => setCaughtAt(null), 1000);
+    window.setTimeout(() => respawnRef.current?.(), 3200);
   };
 
   return (
@@ -322,9 +412,10 @@ export function HeroGridTrail({ reducedMotion }: { reducedMotion: boolean }) {
           className="gf-catch-logo"
           style={{ left: `${target.x}px`, top: `${target.y}px` }}
           onClick={handleCatch}
-          aria-label="Staavlo mark"
+          aria-label="Catch the Staavlo mark"
+          title="Catch the Staavlo mark"
         >
-          <img src="/staavlo-mark-light.svg" alt="" />
+          <img src="/staavlo-mark-light.svg" alt="" draggable={false} />
         </button>
       )}
       {!reducedMotion && caughtAt && (
@@ -334,7 +425,7 @@ export function HeroGridTrail({ reducedMotion }: { reducedMotion: boolean }) {
           aria-hidden="true"
         >
           {Array.from({ length: CONFETTI_COUNT }).map((_, i) => (
-            <i key={i} style={{ "--i": i } as React.CSSProperties} />
+            <i key={i} style={{ "--i": i } as CSSProperties} />
           ))}
         </span>
       )}

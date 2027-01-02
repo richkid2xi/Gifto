@@ -66,9 +66,7 @@ export function SiteFooter({
           </div>
           <div className="gf-footer__copy">© 2026 Staavlo</div>
         </div>
-        <div className="gf-footer__watermark" aria-hidden="true">
-          Staavlo
-        </div>
+        <div className="gf-footer__watermark" aria-hidden="true" />
       </div>
     </footer>
   );

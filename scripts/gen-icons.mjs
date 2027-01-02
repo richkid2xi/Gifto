@@ -42,7 +42,7 @@ async function main() {
       <rect x="7" y="12" width="18" height="13" rx="2"/>
       <path d="M16 12v13M7 16h18M16 12h-3.5a2.5 2.5 0 1 1 2.5-2.5V12Zm0 0h3.5a2.5 2.5 0 1 0-2.5-2.5V12Z"/>
     </g>
-    <text x="600" y="480" font-family="Arial, sans-serif" font-size="72" font-weight="700" fill="#F7F7F3" text-anchor="middle">Gifto</text>
+    <text x="600" y="480" font-family="Arial, sans-serif" font-size="72" font-weight="700" fill="#F7F7F3" text-anchor="middle">Staavlo</text>
     <text x="600" y="545" font-family="Arial, sans-serif" font-size="32" fill="#C7F464" text-anchor="middle">Send crypto by link — claim to Mobile Money</text>
   </svg>`;
   await sharp(Buffer.from(ogSvg)).png().toFile(`${publicDir}/og-image.png`);

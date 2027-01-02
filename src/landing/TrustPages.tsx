@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { MdArrowForward, MdCheck, MdClose, MdMenu, MdOpenInNew, MdSecurity, MdWarning } from "react-icons/md";
 import { useClient } from "@solana/react";
 import { useConnectedWallet } from "@solana/kit-plugin-wallet/react";
@@ -34,6 +34,8 @@ function TrustShell({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [legal, setLegal] = useState<"terms" | "privacy" | "fees" | null>(null);
+  const [scrolled, setScrolled] = useState(() => window.scrollY > 10);
+  const headerRef = useRef<HTMLElement>(null);
   const client = useClient<SolanaClient>();
   const connectedWallet = useConnectedWallet(client);
   const walletAddress = connectedWallet?.account.address;
@@ -43,9 +45,69 @@ function TrustShell({
     : "";
   const avatarInitial = accountName.trim().charAt(0).toUpperCase() || "S";
 
+  useEffect(() => {
+    document.body.classList.toggle("gf-mobile-menu-open", menuOpen);
+    document.body.style.overflow = menuOpen ? "hidden" : "";
+    if (!menuOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    const onClick = (event: MouseEvent) => {
+      if (!headerRef.current) return;
+      if (!headerRef.current.contains(event.target as Node)) setMenuOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("click", onClick);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("click", onClick);
+    };
+  }, [menuOpen]);
+
+  useEffect(() => {
+    return () => {
+      document.body.classList.remove("gf-mobile-menu-open");
+      document.body.style.overflow = "";
+    };
+  }, []);
+
+  useEffect(() => {
+    const closeOnDesktop = () => {
+      if (window.innerWidth >= 1024) setMenuOpen(false);
+    };
+    closeOnDesktop();
+    window.addEventListener("resize", closeOnDesktop, { passive: true });
+    return () => window.removeEventListener("resize", closeOnDesktop);
+  }, []);
+
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      const y = window.scrollY;
+      setScrolled((current) => {
+        if (!current && y > 10) return true;
+        if (current && y < 4) return false;
+        return current;
+      });
+    };
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
   return (
     <main className={`site gf-trust-page ${dark ? "dark" : ""}`}>
-      <header className="gf-header gf-header--scrolled">
+      <header
+        ref={headerRef}
+        className={`gf-header ${scrolled ? "gf-header--scrolled" : ""} ${menuOpen ? "gf-header--open" : ""}`}
+      >
         <div className="gf-header__inner container">
           <StaavloLogo onClick={() => go("/")} dark={dark} />
           <nav className={`gf-header__pill ${menuOpen ? "gf-header__pill--open" : ""}`} aria-label="Primary">
@@ -72,7 +134,10 @@ function TrustShell({
             )}
             <button
               className="gf-header__menu"
-              onClick={() => setMenuOpen((v) => !v)}
+              onClick={(event) => {
+                event.stopPropagation();
+                setMenuOpen((v) => !v);
+              }}
               aria-label="Toggle menu"
               aria-expanded={menuOpen}
             >

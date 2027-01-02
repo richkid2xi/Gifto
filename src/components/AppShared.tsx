@@ -3,11 +3,11 @@ import { Gift, Moon, Sun, X } from "./Icons";
 
 export function Logo({ onClick }: { onClick?: () => void }) {
   return (
-    <button className="logo" onClick={onClick} aria-label="Gifto home">
+    <button className="logo" onClick={onClick} aria-label="Staavlo home">
       <span className="logo-mark">
         <Gift size={17} />
       </span>
-      Gifto
+      Staavlo
     </button>
   );
 }

@@ -4,6 +4,41 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
+    <!-- ======================= FONTS ======================= -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap"
+      media="print"
+      onload="this.media='all'"
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600&display=swap"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap"
+      />
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600&display=swap"
+      />
+    </noscript>
+    <link
+      rel="preload"
+      as="image"
+      href="/staavlo-landing-hero.webp"
+      imagesrcset="/staavlo-landing-hero-520.webp 520w, /staavlo-landing-hero-640.webp 640w, /staavlo-landing-hero.webp 1000w"
+      imagesizes="(max-width: 767px) 88vw, 460px"
+      type="image/webp"
+      fetchpriority="high"
+    />
+
     <!-- ======================= PWA INSTALL ======================= -->
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
@@ -16,12 +51,18 @@
     <link rel="alternate" type="text/plain" href="/llms.txt" title="LLMs Context" />
 
     <!-- ======================= CORE SEO ======================= -->
-    <title>Staavlo — Send crypto, they receive local money</title>
+    <title>Staavlo</title>
     <meta
       name="description"
-      content="Send crypto from your wallet and let your person receive local money."
+      content="Staavlo lets you send crypto from any wallet and receive local money across Africa. Share one link. No wallet or sign-up needed to get paid."
+    />
+    <meta
+      name="keywords"
+      content="Staavlo, send crypto to Africa, crypto to mobile money, send USDC to Ghana, crypto payout Africa, remittance to Africa, Solana payments, USDC to MoMo, send money to Kenya, crypto payroll Africa"
     />
     <meta name="robots" content="index, follow" />
+    <meta name="author" content="Staavlo" />
+    <meta name="application-name" content="Staavlo" />
     <link rel="canonical" href="https://sendgifto.vercel.app/" />
     <meta name="theme-color" content="#c7f464" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
@@ -29,15 +70,12 @@
     <!-- ======================= OPEN GRAPH (initial, overridden by JS for claim/gift pages) ======================= -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Staavlo" />
-    <meta
-      property="og:title"
-      id="og-title"
-      content="Staavlo — Send crypto, they receive local money"
-    />
+    <meta property="og:locale" content="en_GH" />
+    <meta property="og:title" id="og-title" content="Staavlo" />
     <meta
       property="og:description"
       id="og-description"
-      content="Send crypto from your wallet and let your person receive local money."
+      content="Staavlo lets you send crypto from any wallet and receive local money across Africa. Share one link. No wallet or sign-up needed to get paid."
     />
     <meta property="og:url" id="og-url" content="https://sendgifto.vercel.app/" />
     <meta property="og:image" id="og-image" content="https://sendgifto.vercel.app/og-image.png" />
@@ -47,30 +85,22 @@
     <meta
       property="og:image:alt"
       id="og-image-alt"
-      content="Staavlo — Send crypto, they receive local money"
+      content="Staavlo — Send crypto. Receive local money across Africa."
     />
 
     <!-- ======================= X (TWITTER) CARD ======================= -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta
-      name="twitter:title"
-      id="twitter-title"
-      content="Staavlo — Send crypto, they receive local money"
-    />
+    <meta name="twitter:title" id="twitter-title" content="Staavlo" />
     <meta
       name="twitter:description"
       id="twitter-description"
-      content="Send crypto from your wallet and let your person receive local money."
+      content="Staavlo lets you send crypto from any wallet and receive local money across Africa. Share one link. No wallet or sign-up needed to get paid."
     />
-    <meta
-      name="twitter:image"
-      id="twitter-image"
-      content="https://sendgifto.vercel.app/og-image.png"
-    />
+    <meta name="twitter:image" id="twitter-image" content="https://sendgifto.vercel.app/og-image.png" />
     <meta
       name="twitter:image:alt"
       id="twitter-image-alt"
-      content="Staavlo — Send crypto, they receive local money"
+      content="Staavlo — Send crypto. Receive local money. Instant payouts across Africa."
     />
 
     <!-- ======================= JSON-LD STRUCTURED DATA ======================= -->
@@ -79,10 +109,22 @@
         "@context": "https://schema.org",
         "@graph": [
           {
-            "@type": "WebSite",
+            "@type": "Organization",
+            "@id": "https://sendgifto.vercel.app/#organization",
             "name": "Staavlo",
             "url": "https://sendgifto.vercel.app/",
-            "description": "Send crypto by link. Recipients claim local money — no wallet, no app, no signup required.",
+            "logo": "https://sendgifto.vercel.app/icon-512.png",
+            "description": "Staavlo is a crypto payout service that lets you send crypto from any wallet and pay out local money across Africa."
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://sendgifto.vercel.app/#website",
+            "name": "Staavlo",
+            "alternateName": "Staavlo — Send crypto. Receive local money.",
+            "url": "https://sendgifto.vercel.app/",
+            "inLanguage": "en",
+            "description": "Send crypto from any wallet. Recipients receive local money across Africa with one private link — no wallet, no app, no sign-up needed.",
+            "publisher": { "@id": "https://sendgifto.vercel.app/#organization" },
             "potentialAction": {
               "@type": "SearchAction",
               "target": "https://sendgifto.vercel.app/?q={search_term_string}",
@@ -91,27 +133,39 @@
           },
           {
             "@type": "SoftwareApplication",
+            "@id": "https://sendgifto.vercel.app/#app",
             "name": "Staavlo",
             "applicationCategory": "FinanceApplication",
-            "operatingSystem": "Web",
+            "operatingSystem": "Web, Android, iOS",
+            "browserRequirements": "Requires a modern web browser and a Solana wallet to send.",
             "offers": {
               "@type": "Offer",
               "price": "0",
               "priceCurrency": "GHS",
               "availability": "https://schema.org/InStock"
             },
-            "description": "Staavlo lets you send crypto transfers by link. Recipients claim local money directly to their payout account — no crypto wallet required. Powered by CoinGecko live rates.",
+            "areaServed": {
+              "@type": "Place",
+              "name": "Africa"
+            },
+            "audience": {
+              "@type": "Audience",
+              "audienceType": "People and businesses sending money to Africa"
+            },
+            "description": "Staavlo lets you send crypto from your wallet, share one private link and let your person receive local money across Africa. No crypto wallet, app or sign-up is needed to claim. Live rates come from CoinGecko.",
+            "keywords": "send crypto to Africa, crypto to mobile money, USDC payout, Solana payments, remittance to Africa, crypto payroll",
             "featureList": [
-              "Send crypto by private link",
-              "Claim to Mobile Money (MoMo)",
-              "No wallet needed for receiver",
-              "Live CoinGecko rates",
-              "Solana on-chain settlement",
-              "Optional PIN protection",
-              "Reclaim unclaimed gifts"
+              "Send crypto with one private link",
+              "Recipient receives local money, no wallet needed",
+              "Pay with SOL or USDC on Solana",
+              "Live CoinGecko exchange rates",
+              "Time-limited escrow with reclaim for unclaimed transfers",
+              "Track transfer status",
+              "Built for people and businesses across Africa"
             ],
             "url": "https://sendgifto.vercel.app/",
-            "logo": "https://sendgifto.vercel.app/og-image.png"
+            "logo": "https://sendgifto.vercel.app/icon-512.png",
+            "publisher": { "@id": "https://sendgifto.vercel.app/#organization" }
           }
         ]
       }

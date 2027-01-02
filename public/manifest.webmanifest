@@ -1,7 +1,7 @@
 {
-  "name": "Staavlo — Send Crypto Gifts",
+  "name": "Staavlo — Send crypto, receive local money",
   "short_name": "Staavlo",
-  "description": "Send crypto gifts by link. Recipients claim Ghana cedis straight to MoMo — no wallet needed.",
+  "description": "Send crypto from any wallet. Recipients receive local money across Africa by link — no wallet needed.",
   "start_url": "/connect",
   "scope": "/connect",
   "display": "standalone",

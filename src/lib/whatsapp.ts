@@ -22,10 +22,10 @@ export function buildWhatsAppShareText({
 }): string {
   const trimmed = message?.trim();
   if (trimmed) {
-    return `${trimmed}\n\nClaim your Gifto gift here: ${link}`;
+    return `${trimmed}\n\nClaim your Staavlo gift here: ${link}`;
   }
   const who = sender?.trim() ? `${sender.trim()} → ${recipient}` : recipient;
-  return `A Gifto gift for ${who}: ${link}`;
+  return `A Staavlo gift for ${who}: ${link}`;
 }
 
 export function shareOnWhatsApp(text: string, phone?: string | null) {

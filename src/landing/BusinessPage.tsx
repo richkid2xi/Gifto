@@ -16,6 +16,8 @@ import {
 import { InstallAppButton } from "../components/InstallAppButton";
 import { useHeroGridLight } from "./useHeroGridLight";
 import { HeroGridTrail } from "./HeroGridTrail";
+import { HeroFeatureVisual } from "./HeroFeatureVisual";
+import { useHeroFloat } from "./useHeroFloat";
 import { useCardLight } from "./useCardLight";
 import { BusinessVerificationVisual, PayrollFeaturePreview, type PayrollFeatureId } from "./PayrollPreviews";
 import { WaitlistSection, scrollToWaitlist } from "./WaitlistSection";
@@ -66,6 +68,7 @@ export default function BusinessPage({
   const headerRef = useRef<HTMLElement>(null);
   const [activePayrollFeature, setActivePayrollFeature] = useState(0);
   useHeroGridLight(siteRef, reducedMotion);
+  useHeroFloat(siteRef, reducedMotion);
   useCardLight(siteRef, reducedMotion);
 
 
@@ -79,6 +82,20 @@ export default function BusinessPage({
     : "";
   const avatarInitial = accountName.trim().charAt(0).toUpperCase() || "B";
 
+  useEffect(() => {
+    return () => {
+      document.body.classList.remove("gf-mobile-menu-open");
+      document.body.style.overflow = "";
+    };
+  }, []);
+  useEffect(() => {
+    const closeOnDesktop = () => {
+      if (window.innerWidth >= 1024) setOpen(false);
+    };
+    closeOnDesktop();
+    window.addEventListener("resize", closeOnDesktop, { passive: true });
+    return () => window.removeEventListener("resize", closeOnDesktop);
+  }, []);
   useEffect(() => {
     document.body.classList.toggle("gf-mobile-menu-open", open);
     document.body.style.overflow = open ? "hidden" : "";
@@ -381,7 +398,7 @@ export default function BusinessPage({
 
       <section className="gf-hero">
         <HeroGridTrail reducedMotion={reducedMotion} />
-        <div className="gf-hero__inner container">
+        <div className="gf-hero__inner container gf-hero__inner--split">
           <div className="gf-hero__copy">
             <span className="gf-hero__eyebrow">
               <span className="gf-hero__eyebrow-dot" aria-hidden="true" />
@@ -407,16 +424,17 @@ export default function BusinessPage({
           </div>
           <div className="gf-hero__visual">
             <div className="gf-hero__glow" aria-hidden="true" />
-            <div className="gf-hero__stage gf-business-hero__stage">
-              <img
-                className="gf-business-hero__image"
-                src="/business.png"
-                alt="A team talking together around a table with a laptop"
-                width={1718}
-                height={922}
-                draggable={false}
-              />
-            </div>
+            <HeroFeatureVisual
+              className="gf-feature--business"
+              src="/staavlo-business-hero.webp"
+              srcSet="/staavlo-business-hero-760.webp 760w, /staavlo-business-hero.webp 1280w"
+              sizes="(max-width: 767px) 92vw, 620px"
+              alt="A team checking a payout run together on a laptop and phones"
+              width={1280}
+              height={851}
+              badge="One Wallet Run"
+              sub="Staff receive local money"
+            />
           </div>
         </div>
       </section>

@@ -1,6 +1,8 @@
 User-agent: *
 Allow: /
 Allow: /og-image.png
+Allow: /llms.txt
+Allow: /ai-catalog.json
 Disallow: /api/
 Disallow: /app
 Disallow: /claim/

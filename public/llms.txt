@@ -1,18 +1,34 @@
-# Gifto
+# Staavlo
 
-> Gifto is a Solana Devnet gift-transfer app that lets anyone send crypto via a private link to a recipient who can claim the gift and request a Ghana cedi (MoMo) payout — no crypto wallet needed by the recipient.
+> Staavlo lets you send crypto from any wallet and have someone receive local money across Africa. Share one private link. The recipient needs no crypto wallet, app or sign-up to get paid.
+
+## What Staavlo does
+
+- Send money by private link from a Solana wallet (SOL or USDC).
+- Recipients claim local money across Africa. No wallet is needed.
+- Live exchange rates come from CoinGecko.
+- Transfers are held in time-limited escrow and unclaimed gifts can be reclaimed.
+- Payout corridors and currencies are listed on the coverage page.
 
 ## Documentation
 
-- [Landing page](https://sendgifto.vercel.app/): Public landing page with gift-sending CTA and live CoinGecko rates.
-- [CoinGecko API documentation](https://www.coingecko.com/en/api): Price data source for GHS valuations and quotes.
-- [Solana documentation](https://docs.solana.com/): Solana blockchain documentation for Devnet escrow and wallet flows.
-- [GitHub repository](https://github.com/richkid2xi/Gifto): Source repository for Gifto.
-- [Deployment guide](https://sendgifto.vercel.app/index.html): Vercel deployment and production configuration notes.
+- [Landing page](https://sendgifto.vercel.app/): Product overview, calculator with live CoinGecko rates and how it works.
+- [For people](https://sendgifto.vercel.app/people): Sending money to family and friends.
+- [For businesses](https://sendgifto.vercel.app/business): Payroll across Africa.
+- [Coverage](https://sendgifto.vercel.app/coverage): Payout countries, currencies, methods and providers.
+- [CoinGecko API documentation](https://www.coingecko.com/en/api): Price data source for GHS and USD valuations.
+- [Solana documentation](https://docs.solana.com/): Solana blockchain documentation for wallet and escrow flows.
+- [GitHub repository](https://github.com/richkid2xi/Gifto): Source repository for the Staavlo app.
 
 ## Routes
 
 - [Root](https://sendgifto.vercel.app/): Landing page.
+- [/people](https://sendgifto.vercel.app/people): Sending money for people.
+- [/business](https://sendgifto.vercel.app/business): Payroll for businesses.
+- [/coverage](https://sendgifto.vercel.app/coverage): Payout coverage across Africa.
+- [/protect](https://sendgifto.vercel.app/protection): How your money is protected.
+- [/status](https://sendgifto.vercel.app/status): Track a transfer.
+- [/help](https://sendgifto.vercel.app/help): Help and support.
 - [/app](https://sendgifto.vercel.app/app): Wallet dashboard and sender flows.
 - [/connect](https://sendgifto.vercel.app/connect): Connect a Solana wallet.
 - [/api/health](https://sendgifto.vercel.app/api/health): API health check.

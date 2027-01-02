@@ -33,6 +33,7 @@ import LegalModal from "../legal/LegalModal";
 import { HeroPayment } from "./HeroPayment";
 import { HeroGridTrail } from "./HeroGridTrail";
 import { useCardLight } from "./useCardLight";
+import { useHeroFloat } from "./useHeroFloat";
 import "./landing.css";
 
 export function StretchHeadline({ text, className }: { text: string; className?: string }) {
@@ -195,6 +196,7 @@ export default function LandingPage({
     hero.addEventListener("pointermove", onMove);
     return () => hero.removeEventListener("pointermove", onMove);
   }, [reducedMotion]);
+  useHeroFloat(siteRef, reducedMotion);
   useCardLight(siteRef, reducedMotion);
   const uses = [
     {
@@ -278,7 +280,7 @@ export default function LandingPage({
       />
       <section className="gf-hero">
         <HeroGridTrail reducedMotion={reducedMotion} />
-        <div className="gf-hero__inner container">
+        <div className="gf-hero__inner container gf-hero__inner--landing">
           <div className="gf-hero__copy">
             <StretchHeadline
               className="gf-hero__title gf-hero__title--stretch"
@@ -753,6 +755,20 @@ function PublicNav({
       document.removeEventListener("click", onClick);
     };
   }, [open]);
+  useEffect(() => {
+    return () => {
+      document.body.classList.remove("gf-mobile-menu-open");
+      document.body.style.overflow = "";
+    };
+  }, []);
+  useEffect(() => {
+    const closeOnDesktop = () => {
+      if (window.innerWidth >= 1024) setOpen(false);
+    };
+    closeOnDesktop();
+    window.addEventListener("resize", closeOnDesktop, { passive: true });
+    return () => window.removeEventListener("resize", closeOnDesktop);
+  }, []);
   const [scrolled, setScrolled] = useState(() => window.scrollY > 10);
   const navSections = [
     { id: "uses", label: "What it's for" },

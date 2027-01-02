@@ -1,6 +1,6 @@
 {
-  "name": "Gifto ARD Manifest",
-  "description": "Agentic Resource Discovery manifest for Gifto crypto-to-MoMo gifting app",
+  "name": "Staavlo ARD Manifest",
+  "description": "Agentic Resource Discovery manifest for Staavlo, a crypto-to-local-money payout app for Africa",
   "url": "https://sendgifto.vercel.app",
   "version": "1.0.0",
   "resources": [
@@ -8,7 +8,31 @@
       "name": "landing-page",
       "type": "webpage",
       "url": "https://sendgifto.vercel.app",
-      "description": "Public landing page with gift-sending CTA and live CoinGecko rates"
+      "description": "Public landing page with send-money CTA and live CoinGecko rates"
+    },
+    {
+      "name": "people",
+      "type": "webpage",
+      "url": "https://sendgifto.vercel.app/people",
+      "description": "Send crypto with one link, receive local money"
+    },
+    {
+      "name": "business",
+      "type": "webpage",
+      "url": "https://sendgifto.vercel.app/business",
+      "description": "Payroll across Africa funded from one crypto wallet"
+    },
+    {
+      "name": "coverage",
+      "type": "webpage",
+      "url": "https://sendgifto.vercel.app/coverage",
+      "description": "Payout countries, currencies, methods and providers"
+    },
+    {
+      "name": "help",
+      "type": "webpage",
+      "url": "https://sendgifto.vercel.app/help",
+      "description": "Help and support"
     },
     {
       "name": "health-api",
@@ -20,10 +44,10 @@
       "name": "dashboard",
       "type": "webpage",
       "url": "https://sendgifto.vercel.app/app",
-      "description": "Wallet dashboard and first-use sender-name setup"
+      "description": "Wallet dashboard and sender flows"
     }
   ],
-  "capabilities": ["crypto-to-momo-gifting", "solana-devnet-escrow", "coingecko-market-quotes"],
+  "capabilities": ["crypto-to-local-money", "send-by-link", "coingecko-live-rates", "africa-payout-coverage"],
   "verification": {
     "google-site-verification": "CjrTi8yZVYAp1URq9r94HX-8er7LIIlYrDay-KfJ9Go"
   }

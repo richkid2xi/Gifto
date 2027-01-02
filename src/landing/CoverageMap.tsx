@@ -98,7 +98,7 @@ export function CoverageMap({
 
   // Prevent overlapping labels by enforcing minimum screen-space distance (scales with zoom)
   const visibleLabels = useMemo(() => {
-    const minDist = 20 / zoom;
+    const minDist = 26 / zoom;
     const placed: Array<{ x: number; y: number }> = [];
     const show = new Set<string>();
     for (const p of pins) {
@@ -148,17 +148,30 @@ export function CoverageMap({
   const vx = Math.max(0, Math.min(460 - vw, 230 - vw / 2 + pan.x));
   const vy = Math.max(0, Math.min(460 - vh, 230 - vh / 2 + pan.y));
 
+  const focusCountry = (country: CoverageCountry) => {
+    if (zoom <= 1) return;
+    const [sx, sy] = projectAfrica(country.lon, country.lat);
+    setPan({ x: sx - 230, y: sy - 230 });
+  };
+
+  const activeIsLive = activeCountry?.status === "Live";
+
   return (
     <div className="gf-map-wrap">
       <div className="gf-map-stage">
         <div className="gf-map-toolbar">
-          <div className="gf-map-hover-name" aria-live="polite">
-            {hoveredShape ? hoveredShape.name : selectedCountry ? selectedCountry.name : "Africa"}
-          </div>
+          <span className="gf-map-hover-name" aria-live="polite">
+            {hoveredShape
+              ? hoveredShape.name
+              : selectedCountry
+                ? selectedCountry.name
+                : `${countries.length} countries on the map`}
+          </span>
           <div className="gf-map-zoom" role="group" aria-label="Map zoom controls">
             <button
               type="button"
               aria-label="Zoom out"
+              title="Zoom out"
               disabled={zoom <= 1}
               onClick={() => {
                 const next = Math.max(1, Number((zoom - 0.5).toFixed(2)));
@@ -171,6 +184,7 @@ export function CoverageMap({
             <button
               type="button"
               aria-label="Reset zoom"
+              title="Reset map"
               disabled={zoom === 1}
               onClick={() => {
                 setZoom(1);
@@ -182,14 +196,12 @@ export function CoverageMap({
             <button
               type="button"
               aria-label="Zoom in"
+              title="Zoom in"
               disabled={zoom >= 3}
               onClick={() => {
                 const next = Math.min(3, Number((zoom + 0.5).toFixed(2)));
                 setZoom(next);
-                if (selectedCountry) {
-                  const [sx, sy] = projectAfrica(selectedCountry.lon, selectedCountry.lat);
-                  setPan({ x: sx - 230, y: sy - 230 });
-                }
+                if (selectedCountry) focusCountry(selectedCountry);
               }}
             >
               +
@@ -197,130 +209,152 @@ export function CoverageMap({
           </div>
         </div>
 
-        <svg
-          viewBox={`${vx.toFixed(1)} ${vy.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`}
-          className="gf-map-svg"
-          role="img"
-          aria-label="Map of Africa showing all African country borders and Staavlo payout corridors"
-        >
-          {shapes.map((shape) => {
-            const corridor = corridorByIso.get(shape.iso);
-            const isSelected = corridor?.id === selectedId || shape.iso === hoveredIso;
-            return (
-              <path
-                key={shape.iso}
-                d={shape.d}
-                className={`gf-map-country${corridor ? " is-corridor" : ""}${isSelected ? " is-highlighted" : ""}`}
-                onMouseEnter={() => setHoveredIso(shape.iso)}
-                onMouseLeave={() => setHoveredIso(null)}
-                onClick={() => {
-                  setHoveredIso(shape.iso);
-                  if (corridor) {
-                    onSelect(corridor);
-                    if (zoom > 1) {
-                      const [sx, sy] = projectAfrica(corridor.lon, corridor.lat);
-                      setPan({ x: sx - 230, y: sy - 230 });
+        <div className="gf-map-canvas">
+          <svg
+            viewBox={`${vx.toFixed(1)} ${vy.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`}
+            className="gf-map-svg"
+            role="img"
+            aria-label="Map of Africa showing African country borders and Staavlo payout corridors"
+          >
+            {shapes.map((shape) => {
+              const corridor = corridorByIso.get(shape.iso);
+              const isSelected = corridor?.id === selectedId || shape.iso === hoveredIso;
+              return (
+                <path
+                  key={shape.iso}
+                  d={shape.d}
+                  className={`gf-map-country${corridor ? " is-corridor" : ""}${isSelected ? " is-highlighted" : ""}`}
+                  onMouseEnter={() => setHoveredIso(shape.iso)}
+                  onMouseLeave={() => setHoveredIso(null)}
+                  onClick={() => {
+                    setHoveredIso(shape.iso);
+                    if (corridor) {
+                      onSelect(corridor);
+                      focusCountry(corridor);
                     }
-                  }
-                }}
-              >
-                <title>{shape.name}</title>
-              </path>
-            );
-          })}
+                  }}
+                >
+                  <title>{shape.name}</title>
+                </path>
+              );
+            })}
 
-          {links.map((link) => (
-            <g key={link.id} pointerEvents="none">
-              <path d={link.d} className="gf-map-line" />
-              <path d={link.d} className="gf-map-pulse" style={{ animationDelay: link.delay }} />
-            </g>
-          ))}
-
-          {pins.map(({ country, x, y }) => {
-            const isSelected = country.id === selectedId || country.isoNumeric === hoveredIso;
-            const isLive = country.status === "Live";
-            const showLabel = visibleLabels.has(country.id);
-            return (
-              <g
-                key={country.id}
-                transform={`translate(${x.toFixed(1)}, ${y.toFixed(1)})`}
-                className={`gf-map-pin${isSelected ? " is-selected" : ""}`}
-                role="button"
-                tabIndex={0}
-                aria-label={`${country.name} (${country.status})`}
-                onMouseEnter={() => setHoveredIso(country.isoNumeric)}
-                onMouseLeave={() => setHoveredIso(null)}
-                onFocus={() => setHoveredIso(country.isoNumeric)}
-                onBlur={() => setHoveredIso(null)}
-                onClick={() => onSelect(country)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    onSelect(country);
-                  }
-                }}
-              >
-                <circle r={12 / zoom} fill="transparent" />
-                {isSelected && <circle r={8.5 / zoom} className="gf-map-ring" />}
-                <circle
-                  r={(isSelected ? 4.8 : 3.4) / zoom}
-                  className={isLive ? "gf-map-dot-live" : "gf-map-dot-soon"}
-                />
-                {showLabel && (
-                  <text
-                    y={-6.5 / zoom}
-                    textAnchor="middle"
-                    className="gf-map-label"
-                    style={{ fontSize: `${(7.8 / zoom).toFixed(2)}px` }}
-                  >
-                    {country.shortCode}
-                  </text>
-                )}
+            {links.map((link) => (
+              <g key={link.id} pointerEvents="none">
+                <path d={link.d} className="gf-map-line" />
+                <path d={link.d} className="gf-map-pulse" style={{ animationDelay: link.delay }} />
               </g>
-            );
-          })}
-        </svg>
+            ))}
+
+            {pins.map(({ country, x, y }) => {
+              const isSelected = country.id === selectedId || country.isoNumeric === hoveredIso;
+              const isLive = country.status === "Live";
+              const showLabel = visibleLabels.has(country.id);
+              return (
+                <g
+                  key={country.id}
+                  transform={`translate(${x.toFixed(1)}, ${y.toFixed(1)})`}
+                  className={`gf-map-pin${isSelected ? " is-selected" : ""}`}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${country.name} (${isLive ? "Live now" : "Coming soon"})`}
+                  onMouseEnter={() => setHoveredIso(country.isoNumeric)}
+                  onMouseLeave={() => setHoveredIso(null)}
+                  onFocus={() => setHoveredIso(country.isoNumeric)}
+                  onBlur={() => setHoveredIso(null)}
+                  onClick={() => onSelect(country)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      onSelect(country);
+                    }
+                  }}
+                >
+                  <circle r={12 / zoom} fill="transparent" />
+                  {isSelected && <circle r={8.5 / zoom} className="gf-map-ring" />}
+                  <circle
+                    r={(isSelected ? 4.6 : 3.2) / zoom}
+                    className={isLive ? "gf-map-dot-live" : "gf-map-dot-soon"}
+                  />
+                  {showLabel && (
+                    <text
+                      y={-7 / zoom}
+                      textAnchor="middle"
+                      className="gf-map-label"
+                      style={{ fontSize: `${(7.4 / zoom).toFixed(2)}px` }}
+                    >
+                      {country.shortCode}
+                    </text>
+                  )}
+                </g>
+              );
+            })}
+          </svg>
+        </div>
 
         <div className="gf-map-legend" aria-label="Map legend">
           <span>
-            <i className="gf-legend-dot is-live" aria-hidden="true" /> Live
+            <i className="gf-legend-dot is-live" aria-hidden="true" /> Live now
           </span>
           <span>
             <i className="gf-legend-dot is-soon" aria-hidden="true" /> Coming soon
           </span>
+          <span>
+            <i className="gf-legend-dot is-quiet" aria-hidden="true" /> Not covered yet
+          </span>
         </div>
       </div>
 
-      <aside className="gf-globe-card gf-map-card" aria-live="polite">
+      <aside className="gf-map-card" aria-live="polite">
         {activeCountry ? (
           <>
-            <span className={`gf-coverage-badge ${activeCountry.status === "Live" ? "is-live" : ""}`}>
-              {activeCountry.status}
+            <span className={`gf-coverage-badge ${activeIsLive ? "is-live" : "is-soon"}`}>
+              {activeIsLive ? "Live now" : "Coming soon"}
             </span>
             <h3>{activeCountry.name}</h3>
+            <p className="gf-map-card__note">
+              {activeIsLive
+                ? `Payouts to ${activeCountry.name} are live.`
+                : `Payouts to ${activeCountry.name} are not open yet. Currency and payout methods will be listed here when this corridor goes live.`}
+            </p>
             <dl className="gf-coverage-dl">
               <div>
                 <dt>Local currency</dt>
-                <dd>{activeCountry.currency || "—"}</dd>
+                <dd>
+                  {activeCountry.currency || <span className="gf-map-tbd">Not open yet</span>}
+                </dd>
               </div>
               <div>
                 <dt>Payout methods</dt>
-                <dd>{activeCountry.payoutMethods.length ? activeCountry.payoutMethods.join(", ") : "—"}</dd>
+                <dd>
+                  {activeCountry.payoutMethods.length ? (
+                    activeCountry.payoutMethods.join(", ")
+                  ) : (
+                    <span className="gf-map-tbd">Not open yet</span>
+                  )}
+                </dd>
               </div>
               <div>
                 <dt>Payout provider</dt>
-                <dd>{activeCountry.provider || "—"}</dd>
+                <dd>{activeCountry.provider || <span className="gf-map-tbd">Not set yet</span>}</dd>
               </div>
             </dl>
+          </>
+        ) : hoveredShape ? (
+          <>
+            <span className="gf-coverage-badge is-soon">Not covered yet</span>
+            <h3>{hoveredShape.name}</h3>
+            <p className="gf-map-card__note">
+              {hoveredShape.name} is not in the Staavlo payout plan yet.
+            </p>
           </>
         ) : (
           <>
             <span className="gf-coverage-badge">Africa coverage</span>
-            <h3>{hoveredShape ? hoveredShape.name : "Select a country"}</h3>
-            <p>
-              {hoveredShape
-                ? "Not yet listed in Staavlo payout corridors."
-                : "Tap or hover any country on the map, or select a row below to see its currency, payout methods and provider."}
+            <h3>{countries.length} payout corridors listed</h3>
+            <p className="gf-map-card__note">
+              Highlighted countries are in the Staavlo payout plan. Hover or tap a country on the
+              map to see its status, currency, payout methods and provider.
             </p>
           </>
         )}

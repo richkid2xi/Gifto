@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { MdArrowForward, MdMenu, MdClose, MdSearch } from "react-icons/md";
 import { useClient } from "@solana/react";
 import { useConnectedWallet } from "@solana/kit-plugin-wallet/react";
@@ -12,6 +12,10 @@ import { CoverageMap } from "./CoverageMap";
 import { HeroGridTrail } from "./HeroGridTrail";
 import { SiteFooter } from "./SiteFooter";
 import "./landing.css";
+
+function statusLabel(status: CoverageCountry["status"]) {
+  return status === "Live" ? "Live now" : "Coming soon";
+}
 
 export default function CoveragePage({
   go,
@@ -27,6 +31,8 @@ export default function CoveragePage({
   const [selectedCountry, setSelectedCountry] = useState<CoverageCountry | null>(null);
   const [legal, setLegal] = useState<"terms" | "privacy" | "fees" | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(() => window.scrollY > 10);
+  const headerRef = useRef<HTMLElement>(null);
 
   const client = useClient<SolanaClient>();
   const connectedWallet = useConnectedWallet(client);
@@ -41,6 +47,63 @@ export default function CoveragePage({
     void getCoverageData().then(setData);
   }, []);
 
+  useEffect(() => {
+    document.body.classList.toggle("gf-mobile-menu-open", menuOpen);
+    document.body.style.overflow = menuOpen ? "hidden" : "";
+    if (!menuOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    const onClick = (event: MouseEvent) => {
+      if (!headerRef.current) return;
+      if (!headerRef.current.contains(event.target as Node)) setMenuOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("click", onClick);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("click", onClick);
+    };
+  }, [menuOpen]);
+
+  useEffect(() => {
+    return () => {
+      document.body.classList.remove("gf-mobile-menu-open");
+      document.body.style.overflow = "";
+    };
+  }, []);
+
+  useEffect(() => {
+    const closeOnDesktop = () => {
+      if (window.innerWidth >= 1024) setMenuOpen(false);
+    };
+    closeOnDesktop();
+    window.addEventListener("resize", closeOnDesktop, { passive: true });
+    return () => window.removeEventListener("resize", closeOnDesktop);
+  }, []);
+
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      const y = window.scrollY;
+      setScrolled((current) => {
+        if (!current && y > 10) return true;
+        if (current && y < 4) return false;
+        return current;
+      });
+    };
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
   const filteredCountries = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return data.countries;
@@ -49,12 +112,21 @@ export default function CoveragePage({
     );
   }, [data.countries, query]);
 
+  const liveCount = data.countries.filter((c) => c.status === "Live").length;
+  const availableCurrencies = data.currencies.filter((c) => c.status === "Available");
+
   return (
     <main className={`site gf-coverage-page ${dark ? "dark" : ""}`}>
-      <header className="gf-header gf-header--scrolled">
+      <header
+        ref={headerRef}
+        className={`gf-header ${scrolled ? "gf-header--scrolled" : ""} ${menuOpen ? "gf-header--open" : ""}`}
+      >
         <div className="gf-header__inner container">
           <StaavloLogo onClick={() => go("/")} dark={dark} />
-          <nav className={`gf-header__pill ${menuOpen ? "gf-header__pill--open" : ""}`} aria-label="Primary">
+          <nav
+            className={`gf-header__pill ${menuOpen ? "gf-header__pill--open" : ""}`}
+            aria-label="Primary"
+          >
             <a href="/people" onClick={(e) => { e.preventDefault(); setMenuOpen(false); go("/people"); }}>For people</a>
             <a href="/business" onClick={(e) => { e.preventDefault(); setMenuOpen(false); go("/business"); }}>For businesses</a>
             <a href="/coverage" onClick={(e) => { e.preventDefault(); setMenuOpen(false); go("/coverage"); }}>Coverage</a>
@@ -78,7 +150,10 @@ export default function CoveragePage({
             )}
             <button
               className="gf-header__menu"
-              onClick={() => setMenuOpen((v) => !v)}
+              onClick={(event) => {
+                event.stopPropagation();
+                setMenuOpen((v) => !v);
+              }}
               aria-label="Toggle menu"
               aria-expanded={menuOpen}
             >
@@ -105,6 +180,20 @@ export default function CoveragePage({
           <p className="gf-coverage-intro">
             See where we pay out, what you can pay with and who delivers the money.
           </p>
+          <div className="gf-coverage-stats" aria-label="Coverage summary">
+            <div className="gf-coverage-stat">
+              <strong>{data.countries.length}</strong>
+              <span>payout corridors listed</span>
+            </div>
+            <div className="gf-coverage-stat">
+              <strong>{liveCount}</strong>
+              <span>{liveCount === 1 ? "corridor live now" : "corridors live now"}</span>
+            </div>
+            <div className="gf-coverage-stat">
+              <strong>{availableCurrencies.length}</strong>
+              <span>{availableCurrencies.length === 1 ? "currency available now" : "currencies available now"}</span>
+            </div>
+          </div>
           <CoverageMap
             countries={data.countries}
             selectedId={selectedCountry?.id ?? null}
@@ -151,18 +240,28 @@ export default function CoveragePage({
                 >
                   <td><strong>{country.name}</strong></td>
                   <td>
-                    <span className={`gf-coverage-badge ${country.status === "Live" ? "is-live" : ""}`}>
-                      {country.status}
+                    <span className={`gf-coverage-badge ${country.status === "Live" ? "is-live" : "is-soon"}`}>
+                      {statusLabel(country.status)}
                     </span>
                   </td>
-                  <td>{country.currency || "—"}</td>
-                  <td>{country.payoutMethods.length ? country.payoutMethods.join(", ") : "—"}</td>
-                  <td>{country.provider || "—"}</td>
+                  <td>
+                    {country.currency || <span className="gf-coverage-tbd">Not open yet</span>}
+                  </td>
+                  <td>
+                    {country.payoutMethods.length ? (
+                      country.payoutMethods.join(", ")
+                    ) : (
+                      <span className="gf-coverage-tbd">Not open yet</span>
+                    )}
+                  </td>
+                  <td>{country.provider || <span className="gf-coverage-tbd">Not set yet</span>}</td>
                 </tr>
               ))}
               {filteredCountries.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="gf-coverage-empty">No matching countries found.</td>
+                  <td colSpan={5} className="gf-coverage-empty">
+                    No countries match “{query.trim()}”. Try another country or provider.
+                  </td>
                 </tr>
               )}
             </tbody>
@@ -182,8 +281,8 @@ export default function CoveragePage({
                     <strong>{asset.symbol}</strong>
                     <span>{asset.name} · {asset.network}</span>
                   </div>
-                  <span className={`gf-coverage-badge ${asset.status === "Available" ? "is-live" : ""}`}>
-                    {asset.status}
+                  <span className={`gf-coverage-badge ${asset.status === "Available" ? "is-live" : "is-soon"}`}>
+                    {asset.status === "Available" ? "Available now" : "Coming soon"}
                   </span>
                 </article>
               ))}

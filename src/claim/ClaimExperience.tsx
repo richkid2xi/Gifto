@@ -79,7 +79,7 @@ function ClaimLogo() {
       <span>
         <Gift />
       </span>
-      Gifto
+      Staavlo
     </Link>
   );
 }
@@ -122,7 +122,7 @@ function ClaimFooter({ onHelp }: { onHelp: () => void }) {
         <button onClick={onHelp}>Help</button>
       </div>
       <span>
-        Powered by <strong>Gifto</strong>
+        Powered by <strong>Staavlo</strong>
       </span>
     </footer>
   );
@@ -180,7 +180,7 @@ function GiftCard({
         {!compact && <p>“{gift.message}”</p>}
       </div>
       <div className="gift-card-bottom">
-        <span>{collected ? "Collected with Gifto" : `For ${gift.recipientName}`}</span>
+        <span>{collected ? "Collected with Staavlo" : `For ${gift.recipientName}`}</span>
         <span>
           {collected ? (
             <Check />
@@ -417,7 +417,7 @@ function OpenGift({
         How does this work?
       </button>
       {help && (
-        <Sheet title="How Gifto works" onClose={() => setHelp(false)}>
+        <Sheet title="How Staavlo works" onClose={() => setHelp(false)}>
           <div className="explainer-list">
             <div>
               <span>1</span>
@@ -799,7 +799,7 @@ function ConfirmClaim({
       </div>
       <div className="coingecko-attribution">
         <a
-          href="https://www.coingecko.com/en/api?utm_source=gifto&utm_medium=referral"
+          href="https://www.coingecko.com/en/api?utm_source=staavlo&utm_medium=referral"
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -842,7 +842,7 @@ function ConfirmClaim({
         {submitting ? "Checking amount…" : `Receive ${money(quote.net)}`}
       </ActionButton>
       {feeInfo && (
-        <Sheet title="About the Gifto fee" onClose={() => setFeeInfo(false)}>
+        <Sheet title="About the Staavlo fee" onClose={() => setFeeInfo(false)}>
           <div className="fee-sheet">
             <strong>{feePercent()} of the gift</strong>
             <p>
@@ -1202,10 +1202,10 @@ function DoneClaim({ gift, flow }: { gift: GiftData; flow: FlowState }) {
     return () => clearTimeout(timer);
   }, [gift.id]);
   const share = async () => {
-    const receipt = `Gifto receipt ${gift.reference} · ${money(quote.net)} was sent to ${gift.recipientName}.`;
+    const receipt = `Staavlo receipt ${gift.reference} · ${money(quote.net)} was sent to ${gift.recipientName}.`;
     try {
       if (navigator.share) {
-        await navigator.share({ title: "Gifto receipt", text: receipt });
+        await navigator.share({ title: "Staavlo receipt", text: receipt });
       } else {
         await copyToClipboard(receipt);
         window.dispatchEvent(
@@ -1279,7 +1279,7 @@ function DoneClaim({ gift, flow }: { gift: GiftData; flow: FlowState }) {
           </span>
           <span>
             <label>
-              Gifto fee ({feePercent()}) {quote.feesDeductedFromGift ? "" : "· paid by sender"}
+              Staavlo fee ({feePercent()}) {quote.feesDeductedFromGift ? "" : "· paid by sender"}
             </label>
             <strong>
               {quote.feesDeductedFromGift ? "− " : ""}
@@ -1317,7 +1317,7 @@ function DoneClaim({ gift, flow }: { gift: GiftData; flow: FlowState }) {
         </div>
         <div className="coingecko-attribution">
           <a
-            href="https://www.coingecko.com/en/api?utm_source=gifto&utm_medium=referral"
+            href="https://www.coingecko.com/en/api?utm_source=staavlo&utm_medium=referral"
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -1372,7 +1372,7 @@ function DoneClaim({ gift, flow }: { gift: GiftData; flow: FlowState }) {
         <Link to="/">
           <Gift />
           <strong>Send a gift of your own</strong>
-          <span>Make someone’s day with Gifto.</span>
+          <span>Make someone’s day with Staavlo.</span>
           <b>
             Get started <ArrowRight />
           </b>
@@ -1387,7 +1387,7 @@ function DoneClaim({ gift, flow }: { gift: GiftData; flow: FlowState }) {
         </a>
         <div>
           <strong>Rate your experience</strong>
-          <span>How did Gifto feel today?</span>
+          <span>How did Staavlo feel today?</span>
           <div className="star-rating" aria-label="Rate your experience">
             {[1, 2, 3, 4, 5].map((star) => (
               <button
@@ -1431,7 +1431,7 @@ function DoneClaim({ gift, flow }: { gift: GiftData; flow: FlowState }) {
           Fees
         </Link>
         <a
-          href="https://www.coingecko.com/en/api?utm_source=gifto&utm_medium=referral"
+          href="https://www.coingecko.com/en/api?utm_source=staavlo&utm_medium=referral"
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -1512,7 +1512,7 @@ export default function ClaimExperience() {
     setFlow(readFlow(giftId));
     setState("loading");
     setLoadError("");
-    document.title = "Receive your gift · Gifto";
+    document.title = "Receive your gift · Staavlo";
     let robots = document.querySelector('meta[name="robots"]') as HTMLMetaElement | null;
     if (!robots) {
       robots = document.createElement("meta");
@@ -1625,7 +1625,7 @@ export default function ClaimExperience() {
             <MessageCircle />
             <h3>We’re here to help</h3>
             <p>Tell our team what happened and include your gift reference if you have one.</p>
-            <a href="mailto:support@gifto.app">Contact Gifto support</a>
+            <a href="mailto:support@gifto.app">Contact Staavlo support</a>
           </div>
         </Sheet>
       )}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { address, type Instruction } from "@solana/kit";
 import { useClient } from "@solana/react";
@@ -35,14 +35,20 @@ import {
 import { InstallAppButton } from "./components/InstallAppButton";
 import { Logo, Button, Modal, HealthBadge, Money, ThemeButton } from "./components/AppShared";
 import LandingPage from "./landing/LandingPage";
-import PeoplePage from "./landing/PeoplePage";
-import BusinessPage from "./landing/BusinessPage";
-import CoveragePage from "./landing/CoveragePage";
-import { HelpPage, ProtectionPage, StatusPage } from "./landing/TrustPages";
-import ChangelogPage from "./landing/ChangelogPage";
-import BlogPage from "./landing/BlogPage";
-import BlogPostPage from "./landing/BlogPostPage";
-import ConnectPage from "./connect/ConnectPage";
+const PeoplePage = lazy(() => import("./landing/PeoplePage"));
+const BusinessPage = lazy(() => import("./landing/BusinessPage"));
+const CoveragePage = lazy(() => import("./landing/CoveragePage"));
+const HelpPage = lazy(() => import("./landing/TrustPages").then((m) => ({ default: m.HelpPage })));
+const ProtectionPage = lazy(() =>
+  import("./landing/TrustPages").then((m) => ({ default: m.ProtectionPage })),
+);
+const StatusPage = lazy(() =>
+  import("./landing/TrustPages").then((m) => ({ default: m.StatusPage })),
+);
+const ChangelogPage = lazy(() => import("./landing/ChangelogPage"));
+const BlogPage = lazy(() => import("./landing/BlogPage"));
+const BlogPostPage = lazy(() => import("./landing/BlogPostPage"));
+const ConnectPage = lazy(() => import("./connect/ConnectPage"));
 import { PushNotifications } from "./components/PushNotifications";
 import { buildWhatsAppShareText, shareOnWhatsApp } from "./lib/whatsapp";
 import { QRCodeCanvas } from "qrcode.react";
@@ -389,7 +395,7 @@ function SolanaIcon({ size = 20 }: { size?: number }) {
   );
 }
 
-function FloatingConverter({ inApp = false }: { inApp?: boolean }) {
+function FloatingConverter({ inApp = false, dark = false }: { inApp?: boolean; dark?: boolean }) {
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState("1");
   const [asset, setAsset] = useState<GiftAsset>("USDC");
@@ -445,8 +451,28 @@ function FloatingConverter({ inApp = false }: { inApp?: boolean }) {
     setResult(amountNum * unitPrice);
   }, [amount, unitPrice, loading]);
 
+  const symbol = currency === "ghs" ? "GH¢" : "$";
+  const formattedRate =
+    Number.isFinite(unitPrice) && unitPrice > 0
+      ? `${symbol}${unitPrice.toLocaleString("en-GH", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: unitPrice < 1 ? 4 : 2,
+        })}`
+      : null;
+  const formattedResult =
+    result !== null
+      ? `${symbol}${result.toLocaleString("en-GH", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}`
+      : "—";
+  const triggerText =
+    Number.isFinite(unitPrice) && unitPrice > 0
+      ? `${asset} · ${currency === "ghs" ? "GH¢" : "$"}${unitPrice.toLocaleString("en-GH", { maximumFractionDigits: 2 })}`
+      : "Live rates";
+
   return (
-    <div className={`floating-converter ${inApp ? "in-app" : ""}`}>
+    <div className={`floating-converter ${inApp ? "in-app" : ""} ${dark ? "dark" : ""}`}>
       {open && (
         <div
           className="floating-converter-popover"
@@ -455,47 +481,54 @@ function FloatingConverter({ inApp = false }: { inApp?: boolean }) {
         >
           <div className="converter-header">
             <span className="converter-title">
-              <img src="/coingecko.svg" alt="CoinGecko" className="coingecko-logo-xs" />
-              Live CoinGecko Converter
+              <img src="/coingecko.svg" alt="" className="coingecko-logo-xs" />
+              Live Converter
+              <span
+                className={`converter-status-dot${loading ? " is-loading" : error ? " is-error" : ""}`}
+                aria-hidden="true"
+              />
             </span>
             <div className="converter-header-actions">
               <button
                 type="button"
-                className="converter-close"
+                className="converter-icon-btn"
                 onClick={() => void loadRates()}
                 aria-label="Refresh live rates"
                 title="Refresh rates"
               >
-                <RefreshCw size={14} />
+                <RefreshCw size={15} />
               </button>
               <button
                 type="button"
-                className="converter-close"
+                className="converter-icon-btn"
                 onClick={() => setOpen(false)}
                 aria-label="Close converter"
+                title="Close"
               >
                 <X size={16} />
               </button>
             </div>
           </div>
           <div className="converter-body">
-            <div className="converter-row">
-              <label htmlFor="converter-amount">Amount</label>
-              <input
-                id="converter-amount"
-                type="number"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                min="0"
-                step="0.01"
-                placeholder="1"
-              />
-            </div>
-            <div className="converter-grid">
+            <div className="converter-field">
+              <label className="converter-label" htmlFor="converter-amount">
+                You convert
+              </label>
               <div className="converter-row">
-                <label htmlFor="converter-asset">Token</label>
+                <input
+                  id="converter-amount"
+                  type="number"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  min="0"
+                  step="0.01"
+                  placeholder="1"
+                  inputMode="decimal"
+                />
                 <select
                   id="converter-asset"
+                  className="converter-pill-select"
+                  aria-label="Token"
                   value={asset}
                   onChange={(e) => setAsset(e.target.value as GiftAsset)}
                 >
@@ -504,46 +537,46 @@ function FloatingConverter({ inApp = false }: { inApp?: boolean }) {
                   <option value="PYTH">PYTH</option>
                 </select>
               </div>
+            </div>
+            <div className="converter-field">
+              <label className="converter-label" htmlFor="converter-currency">
+                You get
+              </label>
               <div className="converter-row">
-                <label htmlFor="converter-currency">Currency</label>
+                <strong className="converter-output" aria-live="polite">
+                  {formattedResult}
+                </strong>
                 <select
                   id="converter-currency"
+                  className="converter-pill-select"
+                  aria-label="Currency"
                   value={currency}
                   onChange={(e) => setCurrency(e.target.value as "ghs" | "usd")}
                 >
-                  <option value="ghs">GHS (GH¢)</option>
-                  <option value="usd">USD ($)</option>
+                  <option value="ghs">GHS</option>
+                  <option value="usd">USD</option>
                 </select>
               </div>
             </div>
-            {result !== null && (
-              <div className="converter-result">
-                <small>
-                  1 {asset} = {currency === "ghs" ? "GH¢" : "$"}
-                  {unitPrice.toLocaleString("en-GH", {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: unitPrice < 1 ? 4 : 2,
-                  })}
-                </small>
-                <strong>
-                  {currency === "ghs" ? "GH¢" : "$"}
-                  {result.toLocaleString("en-GH", {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}
-                </strong>
-              </div>
-            )}
-            {loading && <div className="converter-loading">Loading live rates…</div>}
-            {error && <div className="converter-error">{error}</div>}
-            <a
-              href="https://www.coingecko.com/en/api?utm_source=gifto&utm_medium=referral"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="converter-attribution"
-            >
-              Live price data by CoinGecko
-            </a>
+            <div className="converter-meta">
+              <span className={`converter-meta-text${error ? " is-error" : ""}`}>
+                {loading
+                  ? "Loading live rates…"
+                  : error
+                    ? error
+                    : formattedRate
+                      ? `1 ${asset} = ${formattedRate}`
+                      : "Live rates unavailable."}
+              </span>
+              <a
+                href="https://www.coingecko.com/en/api?utm_source=staavlo&utm_medium=referral"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="converter-attribution"
+              >
+                CoinGecko
+              </a>
+            </div>
           </div>
         </div>
       )}
@@ -551,16 +584,12 @@ function FloatingConverter({ inApp = false }: { inApp?: boolean }) {
         type="button"
         className={`floating-converter-trigger ${open ? "active" : ""}`}
         onClick={() => setOpen(!open)}
-        aria-label={open ? "Close CoinGecko live converter" : "Open CoinGecko live converter"}
+        aria-label={`${open ? "Close" : "Open"} CoinGecko live converter — ${triggerText}`}
         aria-expanded={open}
         title="Live CoinGecko converter"
       >
         <img src="/coingecko.svg" alt="CoinGecko" className="coingecko-logo-sm" />
-        <span>
-          {Number.isFinite(unitPrice) && unitPrice > 0
-            ? `${asset} · ${currency === "ghs" ? "GH¢" : "$"}${unitPrice.toLocaleString("en-GH", { maximumFractionDigits: 2 })}`
-            : "Live rates"}
-        </span>
+        <span>{triggerText}</span>
       </button>
     </div>
   );
@@ -704,7 +733,7 @@ function AppShell({
     setSupportEmail("");
     setSupportTopic("");
     setSupportMessage("");
-    notify("Message sent", "The Gifto team will reply by email.");
+    notify("Message sent", "The Staavlo team will reply by email.");
   };
   const logout = async () => {
     try {
@@ -797,7 +826,7 @@ function AppShell({
       <div className="app-main">
         <header className="app-topbar">
           <div>
-            <span>Gifto / </span>
+            <span>Staavlo / </span>
             <strong>{appNav.find(([, to]) => to === path)?.[0] || "Gifts"}</strong>
           </div>
           <div>
@@ -1122,7 +1151,7 @@ function Dashboard({ go }: { go: (to: string) => void }) {
           day: "numeric",
           month: "long",
         })}
-        title="Your Gifto dashboard"
+        title="Your Staavlo dashboard"
         text={
           walletAddress
             ? "Live balances and confirmed transfers."
@@ -1260,7 +1289,7 @@ function Dashboard({ go }: { go: (to: string) => void }) {
           )}
           <a
             className="attribution-link"
-            href="https://www.coingecko.com/en/api?utm_source=gifto&utm_medium=referral"
+            href="https://www.coingecko.com/en/api?utm_source=staavlo&utm_medium=referral"
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -1638,7 +1667,7 @@ function SendWhat({
         })}
         <a
           className="token-picker-card coingecko-card"
-          href="https://www.coingecko.com/en/api?utm_source=gifto&utm_medium=referral"
+          href="https://www.coingecko.com/en/api?utm_source=staavlo&utm_medium=referral"
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -2052,7 +2081,7 @@ function SendReview({
         </span>
         <div className="coingecko-badge">
           <a
-            href="https://www.coingecko.com/en/api?utm_source=gifto&utm_medium=referral"
+            href="https://www.coingecko.com/en/api?utm_source=staavlo&utm_medium=referral"
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -2646,7 +2675,7 @@ function GiftDetail({
               </strong>
             </span>
             <span>
-              <label>Gifto / delivery fees</label>
+              <label>Staavlo / delivery fees</label>
               <strong>Not charged</strong>
             </span>
             <span>
@@ -2771,7 +2800,7 @@ function SettingsPage({ go }: { go: (to: string) => void }) {
       <PageHeading
         eyebrow="PREFERENCES"
         title="Settings"
-        text="Keep Gifto working the way you like."
+        text="Keep Staavlo working the way you like."
       />
       <div className="settings-layout">
         <section className="panel settings-card">
@@ -2803,7 +2832,7 @@ function SettingsPage({ go }: { go: (to: string) => void }) {
         <section className="panel settings-card">
           <h2>Install app</h2>
           <p className="install-card-desc">
-            Install Gifto to your home screen for quick access straight to your wallet connect hub.
+            Install Staavlo to your home screen for quick access straight to your wallet connect hub.
           </p>
           <InstallAppButton />
         </section>
@@ -2899,7 +2928,7 @@ function SettingsPage({ go }: { go: (to: string) => void }) {
           </Button>
           <a
             className="attribution-link"
-            href="https://www.coingecko.com/en/api?utm_source=gifto&utm_medium=referral"
+            href="https://www.coingecko.com/en/api?utm_source=staavlo&utm_medium=referral"
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -2935,7 +2964,7 @@ function DesignSystemPage() {
         <Logo />
         <div>
           <span>DESIGN SYSTEM</span>
-          <strong>Gifto Foundations</strong>
+          <strong>Staavlo Foundations</strong>
         </div>
       </header>
       <section>
@@ -3081,6 +3110,86 @@ function NotFound({ go, app = false }: { go: (to: string) => void; app?: boolean
   );
 }
 
+const DEFAULT_DESCRIPTION =
+  "Staavlo lets you send crypto from any wallet and receive local money across Africa. Share one link. No wallet or sign-up needed to get paid.";
+
+const PAGE_META: Record<string, { title: string; description: string }> = {
+  "/": {
+    title: "Staavlo",
+    description: DEFAULT_DESCRIPTION,
+  },
+  "/people": {
+    title: "Staavlo People",
+    description:
+      "Send crypto with one private link and let your person receive local money across Africa. No wallet, app or sign-up needed to claim it.",
+  },
+  "/business": {
+    title: "Staavlo Business",
+    description:
+      "Pay your team across Africa from one crypto wallet. Fund payroll once and staff receive local money. Payroll is coming soon. Join the waitlist.",
+  },
+  "/coverage": {
+    title: "Staavlo Coverage",
+    description:
+      "See every country where Staavlo pays out local money, the currencies you can pay with, and the payout methods and providers for each corridor.",
+  },
+  "/connect": {
+    title: "Staavlo — Connect a wallet",
+    description:
+      "Connect a Solana wallet to Staavlo and send crypto that pays out local money across Africa. Pay with Phantom, Solflare, Backpack or another wallet.",
+  },
+  "/help": {
+    title: "Staavlo — Help & support",
+    description:
+      "Get help with Staavlo transfers, payout timing, wallet connection and claim links. Read the answers to common questions or contact support.",
+  },
+  "/status": {
+    title: "Staavlo — Track transfer",
+    description:
+      "Track a Staavlo transfer with your reference code and see the latest payout status from wallet funding to local money delivery.",
+  },
+  "/protection": {
+    title: "Staavlo — How your money is protected",
+    description:
+      "Learn how Staavlo protects your money with on-chain escrow on Solana, time-limited locks, reclaim for unclaimed transfers and clear payout records.",
+  },
+  "/blog": {
+    title: "Staavlo Blog",
+    description:
+      "Guides and notes from Staavlo on sending crypto, mobile money payouts, Africa remittance costs and stablecoin payments on Solana.",
+  },
+  "/terms": {
+    title: "Staavlo — Terms of service",
+    description:
+      "Read the Staavlo terms of service that cover wallet use, transfer rules, payout timing, fees and your rights when using the service.",
+  },
+  "/privacy": {
+    title: "Staavlo — Privacy policy",
+    description:
+      "Read how Staavlo collects, uses and protects personal data, including wallet addresses, transfer details and payout information.",
+  },
+  "/fees": {
+    title: "Staavlo — Fees",
+    description:
+      "See how Staavlo fees work on transfers: the service fee, the live CoinGecko exchange rate and what the recipient receives in local money.",
+  },
+  "/app": {
+    title: "Staavlo — Dashboard",
+    description: DEFAULT_DESCRIPTION,
+  },
+  "/changelog": {
+    title: "Staavlo — Changelog",
+    description: "See what is new in Staavlo: product updates, payout corridors and new payment features.",
+  },
+};
+
+function getPageMeta(path: string) {
+  if (PAGE_META[path]) return PAGE_META[path];
+  if (path.startsWith("/blog/")) return PAGE_META["/blog"];
+  if (path.startsWith("/app")) return PAGE_META["/app"];
+  return { title: "Staavlo", description: DEFAULT_DESCRIPTION };
+}
+
 function AppContent() {
   const { path, go } = useRoute();
   const client = useClient<SolanaClient>();
@@ -3122,6 +3231,21 @@ function AppContent() {
     if (meta) {
       meta.setAttribute("content", isPrivate ? "noindex, nofollow" : "index, follow");
     }
+    const pageMeta = getPageMeta(path);
+    document.title = pageMeta.title;
+    const setContent = (selector: string, value: string) => {
+      const el = document.querySelector(selector);
+      if (el) el.setAttribute("content", value);
+    };
+    const pageUrl = `https://sendgifto.vercel.app${path === "/" ? "/" : path}`;
+    setContent('meta[name="description"]', pageMeta.description);
+    setContent('meta[property="og:title"]', pageMeta.title);
+    setContent('meta[property="og:description"]', pageMeta.description);
+    setContent('meta[property="og:url"]', pageUrl);
+    setContent('meta[name="twitter:title"]', pageMeta.title);
+    setContent('meta[name="twitter:description"]', pageMeta.description);
+    const canonical = document.querySelector('link[rel="canonical"]');
+    if (canonical) canonical.setAttribute("href", pageUrl);
   }, [path]);
   const activeSenderName = profileWalletAddress === walletAddress ? senderName : "";
   const submitSenderName = (event: FormEvent<HTMLFormElement>) => {
@@ -3171,52 +3295,80 @@ function AppContent() {
     return (
       <>
         <LandingPage go={go} dark={dark} setDark={setDark} />
-        <FloatingConverter />
+        <FloatingConverter dark={dark} />
       </>
     );
   if (path === "/people")
     return (
       <>
-        <PeoplePage go={go} dark={dark} setDark={setDark} />
-        <FloatingConverter />
+        <Suspense fallback={null}>
+          <PeoplePage go={go} dark={dark} setDark={setDark} />
+        </Suspense>
+        <FloatingConverter dark={dark} />
       </>
     );
   if (path === "/business")
     return (
       <>
-        <BusinessPage go={go} dark={dark} setDark={setDark} />
-        <FloatingConverter />
+        <Suspense fallback={null}>
+          <BusinessPage go={go} dark={dark} setDark={setDark} />
+        </Suspense>
+        <FloatingConverter dark={dark} />
       </>
     );
   if (path === "/coverage")
-    return <CoveragePage go={go} dark={dark} setDark={setDark} />;
-  if (path === "/status")
-    return <StatusPage go={go} dark={dark} setDark={setDark} />;
-  if (path === "/protection")
-    return <ProtectionPage go={go} dark={dark} setDark={setDark} />;
-  if (path === "/help")
-    return <HelpPage go={go} dark={dark} setDark={setDark} />;
-  if (path === "/changelog")
     return (
       <>
-        <ChangelogPage go={go} dark={dark} setDark={setDark} />
+        <Suspense fallback={null}>
+          <CoveragePage go={go} dark={dark} setDark={setDark} />
+        </Suspense>
+        <FloatingConverter dark={dark} />
       </>
+    );
+  if (path === "/status")
+    return (
+      <Suspense fallback={null}>
+        <StatusPage go={go} dark={dark} setDark={setDark} />
+      </Suspense>
+    );
+  if (path === "/protection")
+    return (
+      <Suspense fallback={null}>
+        <ProtectionPage go={go} dark={dark} setDark={setDark} />
+      </Suspense>
+    );
+  if (path === "/help")
+    return (
+      <Suspense fallback={null}>
+        <HelpPage go={go} dark={dark} setDark={setDark} />
+      </Suspense>
+    );
+  if (path === "/changelog")
+    return (
+      <Suspense fallback={null}>
+        <ChangelogPage go={go} dark={dark} setDark={setDark} />
+      </Suspense>
     );
   if (path === "/blog")
     return (
-      <>
+      <Suspense fallback={null}>
         <BlogPage go={go} dark={dark} setDark={setDark} />
-      </>
+      </Suspense>
     );
   if (path.startsWith("/blog/")) {
     const slug = path.replace("/blog/", "");
     return (
-      <>
+      <Suspense fallback={null}>
         <BlogPostPage slug={slug} go={go} dark={dark} setDark={setDark} />
-      </>
+      </Suspense>
     );
   }
-  if (path === "/connect") return <ConnectPage go={go} dark={dark} setDark={setDark} />;
+  if (path === "/connect")
+    return (
+      <Suspense fallback={null}>
+        <ConnectPage go={go} dark={dark} setDark={setDark} />
+      </Suspense>
+    );
   if (path === "/design-system") return <DesignSystemPage />;
   if (path === "/handoff") return <HandoffPage />;
   if (path.startsWith("/app")) {
@@ -3257,7 +3409,7 @@ function AppContent() {
         <AppShell path={path} go={go} dark={dark} setDark={setDark}>
           {content}
         </AppShell>
-        <FloatingConverter inApp />
+        <FloatingConverter inApp dark={dark} />
         {walletAddress && profileWalletAddress === walletAddress && !activeSenderName && (
           <Modal
             title="What should we call you?"

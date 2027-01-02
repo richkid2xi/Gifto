@@ -27,6 +27,8 @@ import {
 import { InstallAppButton } from "../components/InstallAppButton";
 import { useHeroGridLight } from "./useHeroGridLight";
 import { HeroGridTrail } from "./HeroGridTrail";
+import { HeroFeatureVisual } from "./HeroFeatureVisual";
+import { useHeroFloat } from "./useHeroFloat";
 import { useCardLight } from "./useCardLight";
 import { readSenderDisplayName } from "../lib/senderProfile";
 import { type SolanaClient } from "../lib/solana/client";
@@ -93,6 +95,7 @@ export default function PeoplePage({
   const [stepProgress, setStepProgress] = useState(0);
   const [beforeCount, setBeforeCount] = useState(reducedMotion ? 3 : 0);
   useHeroGridLight(siteRef, reducedMotion);
+  useHeroFloat(siteRef, reducedMotion);
   useCardLight(siteRef, reducedMotion);
   const currentPath = window.location.pathname || "/";
 
@@ -106,6 +109,20 @@ export default function PeoplePage({
     : "";
   const avatarInitial = accountName.trim().charAt(0).toUpperCase() || "S";
 
+  useEffect(() => {
+    return () => {
+      document.body.classList.remove("gf-mobile-menu-open");
+      document.body.style.overflow = "";
+    };
+  }, []);
+  useEffect(() => {
+    const closeOnDesktop = () => {
+      if (window.innerWidth >= 1024) setOpen(false);
+    };
+    closeOnDesktop();
+    window.addEventListener("resize", closeOnDesktop, { passive: true });
+    return () => window.removeEventListener("resize", closeOnDesktop);
+  }, []);
   useEffect(() => {
     document.body.classList.toggle("gf-mobile-menu-open", open);
     document.body.style.overflow = open ? "hidden" : "";
@@ -477,7 +494,7 @@ export default function PeoplePage({
 
       <section className="gf-hero">
         <HeroGridTrail reducedMotion={reducedMotion} />
-        <div className="gf-hero__inner container">
+        <div className="gf-hero__inner container gf-hero__inner--split">
           <div className="gf-hero__copy">
             <StretchHeadline
               className="gf-hero__title gf-hero__title--stretch"
@@ -501,16 +518,17 @@ export default function PeoplePage({
           </div>
           <div className="gf-hero__visual">
             <div className="gf-hero__glow" aria-hidden="true" />
-            <div className="gf-hero__stage gf-people-hero__stage">
-              <img
-                className="gf-people-hero__image"
-                src="/people.png"
-                alt="A group of friends laughing together"
-                width={1612}
-                height={1206}
-                draggable={false}
-              />
-            </div>
+            <HeroFeatureVisual
+              className="gf-feature--people"
+              src="/staavlo-people-hero.webp"
+              srcSet="/staavlo-people-hero-520.webp 520w, /staavlo-people-hero.webp 1000w"
+              sizes="(max-width: 767px) 88vw, 460px"
+              alt="A smiling woman using her phone to receive local money"
+              width={1000}
+              height={975}
+              badge="Local Payout Ready"
+              sub="Direct to wallet or bank"
+            />
           </div>
         </div>
       </section>
