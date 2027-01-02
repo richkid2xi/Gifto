@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { feature } from "topojson-client";
 import worldAtlas from "world-atlas/countries-110m.json";
 import type { CoverageCountry } from "../lib/coverage";
@@ -60,6 +60,9 @@ export function CoverageMap({
   const [hoveredIso, setHoveredIso] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [dragging, setDragging] = useState(false);
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<{ id: number; x: number; y: number; panX: number; panY: number } | null>(null);
 
   const shapes = useMemo<CountryShape[]>(() => {
     const topo = worldAtlas as unknown as Parameters<typeof feature>[0] & {
@@ -143,15 +146,30 @@ export function CoverageMap({
   const hoveredShape = hoveredIso ? shapes.find((s) => s.iso === hoveredIso) ?? null : null;
   const activeCountry = hoveredCorridor || selectedCountry;
 
+  const clampPan = (next: { x: number; y: number }, atZoom: number) => {
+    const limit = Math.max(0, 230 - 460 / atZoom / 2);
+    return {
+      x: Math.max(-limit, Math.min(limit, next.x)),
+      y: Math.max(-limit, Math.min(limit, next.y)),
+    };
+  };
+
+  const canPan = zoom > 1;
   const vw = 460 / zoom;
   const vh = 460 / zoom;
   const vx = Math.max(0, Math.min(460 - vw, 230 - vw / 2 + pan.x));
   const vy = Math.max(0, Math.min(460 - vh, 230 - vh / 2 + pan.y));
 
+  const endDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (dragRef.current?.id !== event.pointerId) return;
+    dragRef.current = null;
+    setDragging(false);
+  };
+
   const focusCountry = (country: CoverageCountry) => {
     if (zoom <= 1) return;
     const [sx, sy] = projectAfrica(country.lon, country.lat);
-    setPan({ x: sx - 230, y: sy - 230 });
+    setPan(clampPan({ x: sx - 230, y: sy - 230 }, zoom));
   };
 
   const activeIsLive = activeCountry?.status === "Live";
@@ -176,7 +194,7 @@ export function CoverageMap({
               onClick={() => {
                 const next = Math.max(1, Number((zoom - 0.5).toFixed(2)));
                 setZoom(next);
-                if (next === 1) setPan({ x: 0, y: 0 });
+                setPan((current) => (next === 1 ? { x: 0, y: 0 } : clampPan(current, next)));
               }}
             >
               −
@@ -201,7 +219,11 @@ export function CoverageMap({
               onClick={() => {
                 const next = Math.min(3, Number((zoom + 0.5).toFixed(2)));
                 setZoom(next);
-                if (selectedCountry) focusCountry(selectedCountry);
+                setPan((current) => clampPan(current, next));
+                if (selectedCountry) {
+                  const [sx, sy] = projectAfrica(selectedCountry.lon, selectedCountry.lat);
+                  setPan(clampPan({ x: sx - 230, y: sy - 230 }, next));
+                }
               }}
             >
               +
@@ -209,7 +231,41 @@ export function CoverageMap({
           </div>
         </div>
 
-        <div className="gf-map-canvas">
+        <div
+          ref={canvasRef}
+          className={`gf-map-canvas${canPan ? " is-pannable" : ""}${dragging ? " is-dragging" : ""}`}
+          onPointerDown={(event) => {
+            if (!canPan) return;
+            if ((event.target as Element).closest(".gf-map-pin, button")) return;
+            event.preventDefault();
+            dragRef.current = {
+              id: event.pointerId,
+              x: event.clientX,
+              y: event.clientY,
+              panX: pan.x,
+              panY: pan.y,
+            };
+            event.currentTarget.setPointerCapture(event.pointerId);
+            setDragging(true);
+          }}
+          onPointerMove={(event) => {
+            const drag = dragRef.current;
+            if (!drag || drag.id !== event.pointerId) return;
+            const rect = canvasRef.current?.getBoundingClientRect();
+            const scale = rect && rect.width > 0 ? vw / rect.width : 1;
+            setPan(
+              clampPan(
+                {
+                  x: drag.panX - (event.clientX - drag.x) * scale,
+                  y: drag.panY - (event.clientY - drag.y) * scale,
+                },
+                zoom,
+              ),
+            );
+          }}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+        >
           <svg
             viewBox={`${vx.toFixed(1)} ${vy.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`}
             className="gf-map-svg"
@@ -270,7 +326,7 @@ export function CoverageMap({
                     }
                   }}
                 >
-                  <circle r={12 / zoom} fill="transparent" />
+                  <circle r={14 / zoom} fill="transparent" />
                   {isSelected && <circle r={8.5 / zoom} className="gf-map-ring" />}
                   <circle
                     r={(isSelected ? 4.6 : 3.2) / zoom}
@@ -315,28 +371,26 @@ export function CoverageMap({
             <p className="gf-map-card__note">
               {activeIsLive
                 ? `Payouts to ${activeCountry.name} are live.`
-                : `Payouts to ${activeCountry.name} are not open yet. Currency and payout methods will be listed here when this corridor goes live.`}
+                : `Payouts to ${activeCountry.name} are not open yet. The planned currency, payout methods and provider are shown below.`}
             </p>
             <dl className="gf-coverage-dl">
               <div>
-                <dt>Local currency</dt>
-                <dd>
-                  {activeCountry.currency || <span className="gf-map-tbd">Not open yet</span>}
-                </dd>
+                <dt>Planned currency</dt>
+                <dd>{activeCountry.currency || <span className="gf-map-tbd">Planned</span>}</dd>
               </div>
               <div>
-                <dt>Payout methods</dt>
+                <dt>Planned methods</dt>
                 <dd>
                   {activeCountry.payoutMethods.length ? (
                     activeCountry.payoutMethods.join(", ")
                   ) : (
-                    <span className="gf-map-tbd">Not open yet</span>
+                    <span className="gf-map-tbd">Planned</span>
                   )}
                 </dd>
               </div>
               <div>
-                <dt>Payout provider</dt>
-                <dd>{activeCountry.provider || <span className="gf-map-tbd">Not set yet</span>}</dd>
+                <dt>Planned provider</dt>
+                <dd>{activeCountry.provider || <span className="gf-map-tbd">Planned</span>}</dd>
               </div>
             </dl>
           </>

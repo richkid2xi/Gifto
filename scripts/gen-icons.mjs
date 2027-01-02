@@ -4,56 +4,49 @@ import { mkdirSync } from "fs";
 const publicDir = "public";
 mkdirSync(publicDir, { recursive: true });
 
-const svgIcon = (size) => `
+const BG = "#0B1A16";
+const MARK_FILL = "#FFFFFF";
+const MARK_ACCENT = "#33CF96";
+
+// Staavlo diamond mark, viewBox 338 265 924 1069.
+function markGroup(size, scaleRatio) {
+  const s = (size * scaleRatio) / 1069;
+  const tx = size / 2 - (338 + 924 / 2) * s;
+  const ty = size / 2 - (265 + 1069 / 2) * s;
+  return `<g transform="translate(${tx.toFixed(2)},${ty.toFixed(2)}) scale(${s.toFixed(4)})">
+    <g fill="${MARK_FILL}">
+      <path d="M672 389L757 303C806 254 882 254 932 303L1226 596C1272 643 1272 724 1226 770C1178 818 1101 818 1053 770Z"/>
+      <path d="M928 1211L842 1297C794 1345 716 1345 667 1297L375 1004C327 955 327 878 375 829C423 783 499 783 547 830Z"/>
+    </g>
+    <path fill="${MARK_ACCENT}" d="M617 443L1070 896C1116 942 1116 1024 1070 1070L983 1157L531 704C482 655 482 577 531 529Z"/>
+  </g>`;
+}
+
+const iconSvg = (size, ratio = 0.58) => `
 <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg">
-  <rect width="${size}" height="${size}" fill="#0D0E0E"/>
-  <circle cx="${size / 2}" cy="${size / 2}" r="${size * 0.35}" fill="#C7F464"/>
-  <g transform="translate(${size * 0.25},${size * 0.35}) scale(${size / 32})" fill="none" stroke="#0D0E0E" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8">
-    <rect x="7" y="12" width="18" height="13" rx="2"/>
-    <path d="M16 12v13M7 16h18M16 12h-3.5a2.5 2.5 0 1 1 2.5-2.5V12Zm0 0h3.5a2.5 2.5 0 1 0-2.5-2.5V12Z"/>
-  </g>
+  <rect width="${size}" height="${size}" fill="${BG}"/>
+  ${markGroup(size, ratio)}
 </svg>`;
 
-const svgMaskable = (size) => `
+const roundedIconSvg = (size, ratio = 0.58) => `
 <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg">
-  <rect width="${size}" height="${size}" fill="#0D0E0E"/>
-  <circle cx="${size / 2}" cy="${size / 2}" r="${size * 0.28}" fill="#C7F464"/>
-  <g transform="translate(${size * 0.31},${size * 0.39}) scale(${(size / 32) * 0.75})" fill="none" stroke="#0D0E0E" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
-    <rect x="7" y="12" width="18" height="13" rx="2"/>
-    <path d="M16 12v13M7 16h18M16 12h-3.5a2.5 2.5 0 1 1 2.5-2.5V12Zm0 0h3.5a2.5 2.5 0 1 0-2.5-2.5V12Z"/>
-  </g>
+  <rect width="${size}" height="${size}" rx="${size * 0.22}" fill="${BG}"/>
+  ${markGroup(size, ratio)}
 </svg>`;
 
 async function main() {
   const files = [
-    ["icon-192", 192, svgIcon(192)],
-    ["icon-512", 512, svgIcon(512)],
-    ["apple-touch-icon", 180, svgIcon(180)],
-    ["icon-maskable-512", 512, svgMaskable(512)],
+    ["icon-192", 192, roundedIconSvg(192)],
+    ["icon-512", 512, roundedIconSvg(512)],
+    ["apple-touch-icon", 180, iconSvg(180, 0.6)],
+    // Maskable: full-bleed background, mark kept inside the 80% safe zone.
+    ["icon-maskable-512", 512, iconSvg(512, 0.48)],
   ];
-  for (const [name, size, svg] of files) {
+  for (const [name, _size, svg] of files) {
     await sharp(Buffer.from(svg)).png().toFile(`${publicDir}/${name}.png`);
     console.log(name + " done");
   }
-  const ogSvg = `<svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg">
-    <rect width="1200" height="630" fill="#0D0E0E"/>
-    <circle cx="600" cy="260" r="110" fill="#C7F464"/>
-    <g transform="translate(552,212) scale(3)" fill="none" stroke="#0D0E0E" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6">
-      <rect x="7" y="12" width="18" height="13" rx="2"/>
-      <path d="M16 12v13M7 16h18M16 12h-3.5a2.5 2.5 0 1 1 2.5-2.5V12Zm0 0h3.5a2.5 2.5 0 1 0-2.5-2.5V12Z"/>
-    </g>
-    <text x="600" y="480" font-family="Arial, sans-serif" font-size="72" font-weight="700" fill="#F7F7F3" text-anchor="middle">Staavlo</text>
-    <text x="600" y="545" font-family="Arial, sans-serif" font-size="32" fill="#C7F464" text-anchor="middle">Send crypto by link — claim to Mobile Money</text>
-  </svg>`;
-  await sharp(Buffer.from(ogSvg)).png().toFile(`${publicDir}/og-image.png`);
-  console.log("og done");
-  for (const f of [
-    "icon-192.png",
-    "icon-512.png",
-    "apple-touch-icon.png",
-    "icon-maskable-512.png",
-    "og-image.png",
-  ]) {
+  for (const f of ["icon-192.png", "icon-512.png", "apple-touch-icon.png", "icon-maskable-512.png"]) {
     const m = await sharp(`${publicDir}/${f}`).metadata();
     console.log(f, m.width + "x" + m.height, m.format);
   }

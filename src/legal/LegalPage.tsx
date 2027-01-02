@@ -29,6 +29,17 @@ export default function LegalPage({ type }: { type: "terms" | "privacy" | "fees"
   const title =
     type === "terms" ? "Terms of service" : type === "privacy" ? "Privacy policy" : "Fee disclosure";
 
+  const metaTitle =
+    type === "terms"
+      ? "Staavlo: Terms of Service"
+      : type === "privacy"
+        ? "Staavlo: Privacy Policy"
+        : "Staavlo: Fees";
+
+  useEffect(() => {
+    document.title = metaTitle;
+  }, [metaTitle]);
+
   return (
     <main className={`legal-page ${dark ? "dark" : ""}`}>
       <div className="legal-page__topbar">

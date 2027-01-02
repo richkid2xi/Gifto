@@ -7,11 +7,9 @@ import {
   MdArrowForward,
   MdCelebration,
   MdCheck,
-  MdClose,
   MdFavorite,
   MdHome,
   MdLocalHospital,
-  MdMenu,
   MdOutlineAccountBalance,
   MdOutlinePayments,
   MdOutlinePublic,
@@ -25,7 +23,7 @@ import { SiBitcoin, SiEthereum } from "react-icons/si";
 import { InstallAppButton } from "../components/InstallAppButton";
 import { readSenderDisplayName } from "../lib/senderProfile";
 import { type SolanaClient } from "../lib/solana/client";
-import { Button, StaavloLogo, ThemeButton } from "../components/AppShared";
+import { Button, MenuIcon, StaavloLogo, ThemeButton } from "../components/AppShared";
 import { Button as GfButton } from "../components/ui/Button";
 import { SectionHeading } from "../components/ui/SectionHeading";
 import { SiteFooter } from "./SiteFooter";
@@ -238,7 +236,6 @@ export default function LandingPage({
       icon: <MdAccountBalanceWallet size={22} />,
       title: "Team pay",
       text: "Pay your whole team in one run.",
-      note: "Coming soon",
     },
   ];
   const roadmap = [
@@ -314,41 +311,37 @@ export default function LandingPage({
                   className="gf-partners-strip__group"
                   aria-hidden={groupIndex === 1 || undefined}
                 >
-                  {[0, 1].map((repeatIndex) => (
-                    <Fragment key={repeatIndex}>
-                      <span className="gf-partners-strip__brand">
-                        <img
-                          src="/partners/phantom.svg"
-                          alt={groupIndex === 0 && repeatIndex === 0 ? "Phantom" : ""}
-                          className="gf-partners-strip__logo"
-                        />
-                        <span className="gf-partners-strip__name">Phantom</span>
-                      </span>
-                      <img
-                        src="/partners/solflare.svg"
-                        alt={groupIndex === 0 && repeatIndex === 0 ? "Solflare" : ""}
-                        className="gf-partners-strip__logo"
-                      />
-                      <img
-                        src="/partners/backpack.svg"
-                        alt={groupIndex === 0 && repeatIndex === 0 ? "Backpack" : ""}
-                        className="gf-partners-strip__logo"
-                      />
-                      <img
-                        src="/partners/solana.svg"
-                        alt={groupIndex === 0 && repeatIndex === 0 ? "Solana" : ""}
-                        className="gf-partners-strip__logo"
-                      />
-                      <span className="gf-partners-strip__brand">
-                        <img
-                          src="/partners/coingecko.svg"
-                          alt={groupIndex === 0 && repeatIndex === 0 ? "CoinGecko" : ""}
-                          className="gf-partners-strip__logo"
-                        />
-                        <span className="gf-partners-strip__name">CoinGecko</span>
-                      </span>
-                    </Fragment>
-                  ))}
+                  <span className="gf-partners-strip__brand">
+                    <img
+                      src="/partners/phantom.svg"
+                      alt={groupIndex === 0 ? "Phantom" : ""}
+                      className="gf-partners-strip__logo"
+                    />
+                    <span className="gf-partners-strip__name">Phantom</span>
+                  </span>
+                  <img
+                    src="/partners/solflare.svg"
+                    alt={groupIndex === 0 ? "Solflare" : ""}
+                    className="gf-partners-strip__logo"
+                  />
+                  <img
+                    src="/partners/backpack.svg"
+                    alt={groupIndex === 0 ? "Backpack" : ""}
+                    className="gf-partners-strip__logo"
+                  />
+                  <img
+                    src="/partners/solana.svg"
+                    alt={groupIndex === 0 ? "Solana" : ""}
+                    className="gf-partners-strip__logo"
+                  />
+                  <span className="gf-partners-strip__brand">
+                    <img
+                      src="/partners/coingecko.svg"
+                      alt={groupIndex === 0 ? "CoinGecko" : ""}
+                      className="gf-partners-strip__logo"
+                    />
+                    <span className="gf-partners-strip__name">CoinGecko</span>
+                  </span>
                 </div>
               ))}
             </div>
@@ -470,10 +463,7 @@ export default function LandingPage({
               </span>
               <div className="gf-use__body">
                 <span className="gf-use__bar" aria-hidden="true" />
-                <h3 className="gf-use__title">
-                  {use.title}
-                  {use.note ? <span className="gf-use__note">{use.note}</span> : null}
-                </h3>
+                <h3 className="gf-use__title">{use.title}</h3>
                 <p className="gf-use__text">{use.text}</p>
               </div>
             </article>
@@ -529,7 +519,7 @@ export default function LandingPage({
       <section id="next" className="gf-next container">
         <SectionHeading
           title="What's next"
-          text="More countries, payout options and wallets are on the way."
+          text="More countries, payout options and wallets are coming soon."
           reveal
         />
         <ol className="gf-next__timeline" data-gf-reveal="line">
@@ -546,7 +536,6 @@ export default function LandingPage({
               <div className="gf-next__body">
                 <h3>{item.title}</h3>
                 <p>{item.text}</p>
-                <span className="gf-next__note">Coming soon</span>
               </div>
             </li>
           ))}
@@ -872,7 +861,7 @@ function PublicNav({
               aria-label="Toggle menu"
             aria-expanded={open}
           >
-            {open ? <MdClose /> : <MdMenu />}
+            <MenuIcon open={open} />
           </button>
         </div>
       </div>

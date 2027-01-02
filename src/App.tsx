@@ -50,6 +50,8 @@ const BlogPage = lazy(() => import("./landing/BlogPage"));
 const BlogPostPage = lazy(() => import("./landing/BlogPostPage"));
 const ConnectPage = lazy(() => import("./connect/ConnectPage"));
 import { PushNotifications } from "./components/PushNotifications";
+import { notify, ToastViewport, type ToastKind } from "./ui/toast";
+export { ToastViewport };
 import { buildWhatsAppShareText, shareOnWhatsApp } from "./lib/whatsapp";
 import { QRCodeCanvas } from "qrcode.react";
 import { copyToClipboard } from "./lib/clipboard";
@@ -245,10 +247,6 @@ function useLiveWalletData() {
   };
 }
 
-type ToastKind = "success" | "info" | "error";
-function notify(message: string, detail = "", kind: ToastKind = "success") {
-  window.dispatchEvent(new CustomEvent("gifto:toast", { detail: { message, detail, kind } }));
-}
 
 async function copyAndNotify(value: string, message: string, detail = "") {
   try {
@@ -308,50 +306,6 @@ function downloadGiftQr(giftId: string) {
   }
 }
 
-let toastSequence = 0;
-
-export function ToastViewport() {
-  const [toasts, setToasts] = useState<
-    { id: number; message: string; detail: string; kind: ToastKind }[]
-  >([]);
-  useEffect(() => {
-    const onToast = (event: Event) => {
-      const payload = (event as CustomEvent).detail;
-      const id = ++toastSequence;
-      setToasts((current) => [...current.slice(-2), { id, ...payload }]);
-      window.setTimeout(
-        () => setToasts((current) => current.filter((toast) => toast.id !== id)),
-        3200,
-      );
-    };
-    window.addEventListener("gifto:toast", onToast);
-    return () => window.removeEventListener("gifto:toast", onToast);
-  }, []);
-  return (
-    <div className="toast-viewport" aria-live="polite">
-      {toasts.map((toast) => (
-        <div
-          className={`system-toast toast-${toast.kind}`}
-          key={toast.id}
-          role={toast.kind === "error" ? "alert" : "status"}
-        >
-          <span>{toast.kind === "error" ? <X /> : <Check />}</span>
-          <div>
-            <strong>{toast.message}</strong>
-            {toast.detail && <small>{toast.detail}</small>}
-          </div>
-          <button
-            type="button"
-            aria-label="Dismiss notification"
-            onClick={() => setToasts((current) => current.filter((item) => item.id !== toast.id))}
-          >
-            <X />
-          </button>
-        </div>
-      ))}
-    </div>
-  );
-}
 
 function useRoute() {
   const navigate = useNavigate();
@@ -3115,70 +3069,70 @@ const DEFAULT_DESCRIPTION =
 
 const PAGE_META: Record<string, { title: string; description: string }> = {
   "/": {
-    title: "Staavlo",
+    title: "Staavlo: Send Crypto, Receive Local Money",
     description: DEFAULT_DESCRIPTION,
   },
   "/people": {
-    title: "Staavlo People",
+    title: "Staavlo: Send Money With a Link",
     description:
       "Send crypto with one private link and let your person receive local money across Africa. No wallet, app or sign-up needed to claim it.",
   },
   "/business": {
-    title: "Staavlo Business",
+    title: "Staavlo: Team Payouts Waitlist",
     description:
       "Pay your team across Africa from one crypto wallet. Fund payroll once and staff receive local money. Payroll is coming soon. Join the waitlist.",
   },
   "/coverage": {
-    title: "Staavlo Coverage",
+    title: "Staavlo: Supported Countries and Rails",
     description:
       "See every country where Staavlo pays out local money, the currencies you can pay with, and the payout methods and providers for each corridor.",
   },
   "/connect": {
-    title: "Staavlo — Connect a wallet",
+    title: "Staavlo: Connect Wallet",
     description:
-      "Connect a Solana wallet to Staavlo and send crypto that pays out local money across Africa. Pay with Phantom, Solflare, Backpack or another wallet.",
+      "Connect a Solana or EVM wallet to Staavlo and send crypto that pays out local money across Africa. Pay with Phantom, Solflare, Backpack or another wallet.",
   },
   "/help": {
-    title: "Staavlo — Help & support",
+    title: "Staavlo: Help and Support",
     description:
       "Get help with Staavlo transfers, payout timing, wallet connection and claim links. Read the answers to common questions or contact support.",
   },
   "/status": {
-    title: "Staavlo — Track transfer",
+    title: "Staavlo: Track a Transfer",
     description:
       "Track a Staavlo transfer with your reference code and see the latest payout status from wallet funding to local money delivery.",
   },
   "/protection": {
-    title: "Staavlo — How your money is protected",
+    title: "Staavlo: Money Protection",
     description:
       "Learn how Staavlo protects your money with on-chain escrow on Solana, time-limited locks, reclaim for unclaimed transfers and clear payout records.",
   },
   "/blog": {
-    title: "Staavlo Blog",
+    title: "Staavlo: Blog",
     description:
       "Guides and notes from Staavlo on sending crypto, mobile money payouts, Africa remittance costs and stablecoin payments on Solana.",
   },
   "/terms": {
-    title: "Staavlo — Terms of service",
+    title: "Staavlo: Terms of Service",
     description:
       "Read the Staavlo terms of service that cover wallet use, transfer rules, payout timing, fees and your rights when using the service.",
   },
   "/privacy": {
-    title: "Staavlo — Privacy policy",
+    title: "Staavlo: Privacy Policy",
     description:
       "Read how Staavlo collects, uses and protects personal data, including wallet addresses, transfer details and payout information.",
   },
   "/fees": {
-    title: "Staavlo — Fees",
+    title: "Staavlo: Fees",
     description:
       "See how Staavlo fees work on transfers: the service fee, the live CoinGecko exchange rate and what the recipient receives in local money.",
   },
   "/app": {
-    title: "Staavlo — Dashboard",
+    title: "Staavlo: Dashboard",
     description: DEFAULT_DESCRIPTION,
   },
   "/changelog": {
-    title: "Staavlo — Changelog",
+    title: "Staavlo: Changelog",
     description: "See what is new in Staavlo: product updates, payout corridors and new payment features.",
   },
 };
@@ -3187,7 +3141,7 @@ function getPageMeta(path: string) {
   if (PAGE_META[path]) return PAGE_META[path];
   if (path.startsWith("/blog/")) return PAGE_META["/blog"];
   if (path.startsWith("/app")) return PAGE_META["/app"];
-  return { title: "Staavlo", description: DEFAULT_DESCRIPTION };
+  return { title: "Staavlo: Send Crypto, Receive Local Money", description: DEFAULT_DESCRIPTION };
 }
 
 function AppContent() {
@@ -3413,7 +3367,7 @@ function AppContent() {
         {walletAddress && profileWalletAddress === walletAddress && !activeSenderName && (
           <Modal
             title="What should we call you?"
-            eyebrow="SET UP YOUR GIFTO PROFILE"
+            eyebrow="SET UP YOUR STAAVLO PROFILE"
             onClose={() => undefined}
             dismissible={false}
           >

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { X } from "./Icons";
 import { promptNativeInstall, usePwaState } from "../lib/pwa";
 import { router } from "../app/routes";
+import { notify } from "../ui/toast";
 
 export function InstallAppButton({
   variant = "secondary",
@@ -160,48 +161,29 @@ export function InstallAppButton({
   );
 }
 
+/** Sends the install prompt through the single auto-dismissing toast queue. */
 export function InstallPromptBanner() {
-  const { installed, canPrompt, isIOS } = usePwaState();
-  const [dismissed, setDismissed] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return window.sessionStorage.getItem("gifto:install-banner-dismissed") === "1";
-  });
-
-  const visible = !installed && !dismissed;
+  const { installed, canPrompt } = usePwaState();
 
   useEffect(() => {
-    if (!visible) return;
-    const timer = window.setTimeout(() => {
-      window.sessionStorage.setItem("gifto:install-banner-dismissed", "1");
-      setDismissed(true);
-    }, 60000);
-    return () => window.clearTimeout(timer);
-  }, [visible]);
+    if (installed) return;
+    if (window.sessionStorage.getItem("gifto:install-banner-dismissed") === "1") return;
+    window.sessionStorage.setItem("gifto:install-banner-dismissed", "1");
+    notify("Install Staavlo app", "Open straight into your wallet hub from your home screen.", "info", {
+      key: "install",
+      duration: 5000,
+      action: {
+        label: "Install",
+        onClick: () => {
+          if (canPrompt) {
+            void promptNativeInstall();
+            return;
+          }
+          void router.navigate("/connect?install=1");
+        },
+      },
+    });
+  }, [installed, canPrompt]);
 
-  if (!visible) {
-    return null;
-  }
-
-  return (
-    <div className="install-toast-banner" role="region" aria-label="Install Staavlo">
-      <div className="install-toast-copy">
-        <strong>Install Staavlo</strong>
-        <span>Open straight into your wallet hub from your home screen.</span>
-      </div>
-      <div className="install-toast-actions">
-        <InstallAppButton variant="primary" label="Install" />
-        <button
-          type="button"
-          className="install-toast-close"
-          aria-label="Dismiss install notification"
-          onClick={() => {
-            window.sessionStorage.setItem("gifto:install-banner-dismissed", "1");
-            setDismissed(true);
-          }}
-        >
-          <X size={15} />
-        </button>
-      </div>
-    </div>
-  );
+  return null;
 }

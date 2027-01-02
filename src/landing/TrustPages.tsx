@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { MdArrowForward, MdCheck, MdClose, MdMenu, MdOpenInNew, MdSecurity, MdWarning } from "react-icons/md";
+import { MdArrowForward, MdCheck, MdOpenInNew, MdSecurity, MdWarning } from "react-icons/md";
 import { useClient } from "@solana/react";
 import { useConnectedWallet } from "@solana/kit-plugin-wallet/react";
-import { Button, StaavloLogo, ThemeButton } from "../components/AppShared";
+import { Button, MenuIcon, StaavloLogo, ThemeButton } from "../components/AppShared";
 import { InstallAppButton } from "../components/InstallAppButton";
 import { readSenderDisplayName } from "../lib/senderProfile";
 import { type SolanaClient } from "../lib/solana/client";
@@ -141,7 +141,7 @@ function TrustShell({
               aria-label="Toggle menu"
               aria-expanded={menuOpen}
             >
-              {menuOpen ? <MdClose /> : <MdMenu />}
+              <MenuIcon open={menuOpen} />
             </button>
           </div>
         </div>
@@ -341,8 +341,9 @@ export function ProtectionPage({ go, dark, setDark }: { go: (to: string) => void
           <MdSecurity size={22} aria-hidden="true" />
           <h2>Held in escrow, not by us</h2>
           <p>
-            When you approve a transfer in your wallet, the funds move into a dedicated escrow
-            account controlled by a smart contract on Solana. Staavlo cannot move your funds to an
+            You approve the outbound transfer first. Staavlo then locks a live quote, converts
+            supported inputs to USDC under the hood, and holds that USDC in a per-transfer Solana
+            escrow account controlled by a smart contract. Staavlo cannot move your funds to an
             unrelated address.
           </p>
         </article>
@@ -351,7 +352,8 @@ export function ProtectionPage({ go, dark, setDark }: { go: (to: string) => void
           <h2>Reclaim if unclaimed</h2>
           <p>
             Every transfer has an expiry window. If the recipient never claims it before the expiry
-            date, you can reclaim the full locked amount back to your wallet.
+            date, you can reclaim the locked USDC back to your own wallet. The escrow never pushes
+            funds anywhere on its own.
           </p>
         </article>
         <article className="gf-trust-card">

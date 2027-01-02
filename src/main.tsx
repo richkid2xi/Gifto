@@ -10,7 +10,7 @@ async function registerSW() {
   if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
   try {
     await navigator.serviceWorker.register("/sw.js", {
-      scope: "/connect",
+      scope: "/",
     });
   } catch {
     // SW not supported or blocked; continue without it

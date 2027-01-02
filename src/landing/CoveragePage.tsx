@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MdArrowForward, MdMenu, MdClose, MdSearch } from "react-icons/md";
+import { MdArrowForward, MdSearch } from "react-icons/md";
 import { useClient } from "@solana/react";
 import { useConnectedWallet } from "@solana/kit-plugin-wallet/react";
-import { Button, StaavloLogo, ThemeButton } from "../components/AppShared";
+import { Button, MenuIcon, StaavloLogo, ThemeButton } from "../components/AppShared";
 import { InstallAppButton } from "../components/InstallAppButton";
 import { COVERAGE_DATA, getCoverageData, type CoverageCountry } from "../lib/coverage";
 import { readSenderDisplayName } from "../lib/senderProfile";
@@ -157,7 +157,7 @@ export default function CoveragePage({
               aria-label="Toggle menu"
               aria-expanded={menuOpen}
             >
-              {menuOpen ? <MdClose /> : <MdMenu />}
+              <MenuIcon open={menuOpen} />
             </button>
           </div>
         </div>
@@ -245,16 +245,16 @@ export default function CoveragePage({
                     </span>
                   </td>
                   <td>
-                    {country.currency || <span className="gf-coverage-tbd">Not open yet</span>}
+                    {country.currency || <span className="gf-coverage-tbd">Planned</span>}
                   </td>
                   <td>
                     {country.payoutMethods.length ? (
                       country.payoutMethods.join(", ")
                     ) : (
-                      <span className="gf-coverage-tbd">Not open yet</span>
+                      <span className="gf-coverage-tbd">Planned</span>
                     )}
                   </td>
-                  <td>{country.provider || <span className="gf-coverage-tbd">Not set yet</span>}</td>
+                  <td>{country.provider || <span className="gf-coverage-tbd">Planned</span>}</td>
                 </tr>
               ))}
               {filteredCountries.length === 0 && (

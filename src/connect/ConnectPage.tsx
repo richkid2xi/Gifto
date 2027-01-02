@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useClient } from "@solana/react";
 import { useConnectedWallet, useConnect, useWallets } from "@solana/kit-plugin-wallet/react";
+import { QRCodeSVG } from "qrcode.react";
 
 import { setActiveWorkspace, walletWorkspaces, type WalletWorkspace } from "../lib/mockWorkspace";
 import type { SolanaClient } from "../lib/solana/client";
@@ -9,39 +10,36 @@ import { HeroGridTrail } from "../landing/HeroGridTrail";
 import { InstallAppButton } from "../components/InstallAppButton";
 import { Button, StaavloLogo } from "../components/AppShared";
 import { Sun, Moon } from "../components/Icons";
-import { MdArrowBack, MdArrowForward, MdCheck, MdQrCode2 } from "react-icons/md";
-import { SiBitcoin, SiEthereum } from "react-icons/si";
+import { MdArrowBack, MdArrowForward, MdCheck, MdContentCopy } from "react-icons/md";
+import {
+  EVM_CHAINS,
+  WALLETCONNECT_UNAVAILABLE_MESSAGE,
+  connectEvm,
+  hasInjectedEvmWallet,
+  isWalletConnectConfigured,
+  type EvmConnection,
+} from "../wallets/evmConnect";
+import { logWalletError, sanitizeWalletError } from "../wallets/errors";
+import { notify } from "../ui/toast";
+import {
+  clearTransferDraft,
+  createTransferDraft,
+  restoreTransferDraft,
+  saveTransferDraft,
+} from "../wallets/draftPersistence";
+import { READ_ONLY_NOTICE, readOnlyEvmBalance } from "../wallets/readOnlyBalances";
+import {
+  clearMwaAuthToken,
+  isAndroidDevice,
+  isInAppBrowser,
+  isMobileDevice,
+  planSolanaHandoff,
+  readMwaAuthToken,
+  shouldUseMwa,
+} from "../wallets/solanaMwa";
+import type { ConnectionState, EvmChainId, TransferDraft, WalletRail } from "../wallets/types";
 
 import "./connect.css";
-
-/**
- * Assets for the "Pay from another wallet" tab. Set `depositAddress` once a
- * non-Solana deposit provider is connected; the tab then shows the address card.
- */
-const OTHER_ASSETS = [
-  {
-    id: "btc",
-    name: "Bitcoin",
-    ticker: "BTC",
-    network: "Bitcoin network",
-    color: "#f7931a",
-    Icon: SiBitcoin,
-    depositAddress: "",
-  },
-  {
-    id: "eth",
-    name: "Ethereum",
-    ticker: "ETH",
-    network: "Ethereum · ERC-20",
-    color: "#8a92ff",
-    Icon: SiEthereum,
-    depositAddress: "",
-  },
-] as const;
-
-function notify(message: string, detail = "", kind: "success" | "info" | "error" = "success") {
-  window.dispatchEvent(new CustomEvent("gifto:toast", { detail: { message, detail, kind } }));
-}
 
 function OtherWalletsGlyph() {
   return (
@@ -67,16 +65,22 @@ export default function ConnectPage({
   const wallets = useWallets(client);
   const connectedWallet = useConnectedWallet(client);
   const connectWallet = useConnect(client);
-  const [state, setState] = useState<"default" | "connecting" | "error" | "not-installed">("default");
+  const [rail, setRail] = useState<WalletRail>("solana");
+  const [state, setState] = useState<ConnectionState>("idle");
   const [pendingWorkspace, setPendingWorkspace] = useState<WalletWorkspace | null>(null);
+  const [evmChainId, setEvmChainId] = useState<EvmChainId>(8453);
+  const [evmAccount, setEvmAccount] = useState<EvmConnection | null>(null);
+  const [evmBalance, setEvmBalance] = useState("…");
   const [failedIcons, setFailedIcons] = useState<Record<string, boolean>>({});
-  const [method, setMethod] = useState<"solana" | "other">("solana");
-  const [assetId, setAssetId] = useState<(typeof OTHER_ASSETS)[number]["id"]>("btc");
   const [reducedMotion, setReducedMotion] = useState(
     () =>
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
+  const [draft, setDraft] = useState<TransferDraft | null>(null);
+  const [showFallback, setShowFallback] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [statusText, setStatusText] = useState("");
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -86,48 +90,150 @@ export default function ConnectPage({
   }, []);
 
   useEffect(() => {
-    if (
-      !pendingWorkspace ||
-      connectedWallet?.wallet.name !== pendingWorkspace ||
-      !connectedWallet.account
-    )
-      return;
+    let alive = true;
+    void restoreTransferDraft().then((restored) => {
+      if (alive && restored) {
+        setDraft(restored);
+        setRail(restored.rail);
+      }
+    });
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("mwa") === "return" && readMwaAuthToken()) {
+      setState("returning");
+      setStatusText("Returning from your wallet app…");
+      window.setTimeout(() => setState("idle"), 900);
+    }
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (state !== "connecting" || !pendingWorkspace || !connectedWallet?.account) return;
+    if (connectedWallet.wallet.name !== pendingWorkspace) return;
     try {
       setActiveWorkspace(pendingWorkspace);
       setPendingWorkspace(null);
+      setState("connected");
+      setStatusText("Wallet connected.");
       go("/app");
     } catch (error) {
+      logWalletError("Solana workspace save failed", error);
       setPendingWorkspace(null);
       setState("error");
-      notify(
-        "Could not save wallet selection",
-        error instanceof Error ? error.message : "Try again.",
-        "error",
-      );
+      notify(sanitizeWalletError(error), "", "error", { key: "wallet-error" });
     }
-  }, [connectedWallet, go, pendingWorkspace]);
+  }, [connectedWallet, go, pendingWorkspace, state]);
+
+  useEffect(() => {
+    if (state !== "connected" || rail !== "evm" || !evmAccount) return;
+    const chain = EVM_CHAINS.find((item) => item.id === evmAccount.chainId);
+    if (!chain) return;
+    let alive = true;
+    setEvmBalance("…");
+    void readOnlyEvmBalance(chain.rpcUrl, evmAccount.address, chain.currency).then((balance) => {
+      if (alive) setEvmBalance(balance.amount);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [evmAccount, rail, state]);
+
+  /** Show one sanitized error toast and no inline error copy. */
+  const failWallet = (context: string, error: unknown) => {
+    logWalletError(context, error);
+    setPendingWorkspace(null);
+    setState("error");
+    setStatusText("");
+    notify(sanitizeWalletError(error), "", "error", { key: "wallet-error" });
+  };
+
+  const beginSolanaHandoff = async () => {
+    const handoff = planSolanaHandoff();
+    if (handoff.mode !== "injected") {
+      setState("returning");
+      setStatusText("Opening your wallet app to approve the connection…");
+      if (handoff.url) window.location.href = handoff.url;
+      return;
+    }
+  };
 
   const connect = async (workspace: WalletWorkspace) => {
+    const nextDraft = createTransferDraft({ rail: "solana" });
+    await saveTransferDraft(nextDraft);
+    setDraft(nextDraft);
+    const handoff = planSolanaHandoff();
     const wallet = wallets.find(
       (candidate) => candidate.name.toLowerCase() === workspace.toLowerCase(),
     );
+    // No injected wallet here: on mobile, deep-link into the wallet app instead
+    // of showing an extension error.
     if (!wallet) {
-      setState("not-installed");
+      if (handoff.mode !== "injected" && handoff.url) {
+        setState("returning");
+        setStatusText("Opening your wallet app to approve the connection…");
+        window.location.href = handoff.url;
+        return;
+      }
+      failWallet("Solana connect: no wallet detected", new Error("no provider"));
       return;
     }
     setPendingWorkspace(null);
     setState("connecting");
+    setStatusText("Approve the connection request in your wallet app.");
     try {
+      await beginSolanaHandoff();
+      if (shouldUseMwa() && isAndroidDevice() && !isInAppBrowser()) {
+        setStatusText("Waiting for your wallet app to return…");
+      }
       await connectWallet.dispatch(wallet);
       setPendingWorkspace(workspace);
+      setState("connected");
     } catch (error) {
-      setState("error");
-      setPendingWorkspace(null);
-      notify(
-        "Wallet connection failed",
-        error instanceof Error ? error.message : "Approve the connection request and try again.",
-        "error",
-      );
+      failWallet("Solana connect failed", error);
+    }
+  };
+
+  const connectEvmChain = async () => {
+    const nextDraft = createTransferDraft({ rail: "evm" });
+    await saveTransferDraft(nextDraft);
+    setDraft(nextDraft);
+    setState("connecting");
+    setStatusText("Approve the connection request in your wallet.");
+    try {
+      const account = await connectEvm(evmChainId);
+      setEvmAccount(account);
+      setState("connected");
+      setStatusText(`${account.walletName} connected on ${EVM_CHAINS.find((c) => c.id === evmChainId)?.name}.`);
+    } catch (error) {
+      failWallet("EVM connect failed", error);
+    }
+  };
+
+  const resetState = () => {
+    setState("idle");
+    setStatusText("");
+    setPendingWorkspace(null);
+    setShowFallback(false);
+  };
+
+  const solanaAddress = connectedWallet?.account.address;
+  const attachedAddress =
+    rail === "solana" ? solanaAddress : evmAccount?.address;
+  const isConnecting = state === "connecting" || state === "returning";
+  const walletConnectConfigured = isWalletConnectConfigured();
+  const injectedEvm = hasInjectedEvmWallet();
+  const mobileBrowser = isInAppBrowser() || isMobileDevice();
+  const currentPageUrl = typeof window !== "undefined" ? window.location.href : "";
+
+  const copyAddress = async () => {
+    if (!attachedAddress) return;
+    try {
+      await navigator.clipboard.writeText(attachedAddress);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      setCopied(false);
     }
   };
 
@@ -157,7 +263,7 @@ export default function ConnectPage({
               </li>
               <li>
                 <MdCheck size={16} aria-hidden="true" />
-                <span>You can reclaim unclaimed transfers</span>
+                <span>Expired transfers are reclaimed as USDC</span>
               </li>
             </ul>
           </div>
@@ -167,7 +273,7 @@ export default function ConnectPage({
           </div>
         </aside>
 
-        <section className="cp-right" aria-label="Payment choices">
+        <section className="cp-right" aria-label="Wallet connection">
           <header className="cp-topbar">
             <button type="button" className="cp-back-link" onClick={() => go("/")}>
               <MdArrowBack size={18} aria-hidden="true" />
@@ -185,44 +291,60 @@ export default function ConnectPage({
 
           <div className="cp-right-body">
             <div className="cp-connect">
-              <div className="cp-method-tabs" role="tablist" aria-label="Payment method">
+              <div className="cp-method-tabs" role="tablist" aria-label="Wallet rail">
                 <button
                   type="button"
                   role="tab"
-                  aria-selected={method === "solana"}
-                  className={method === "solana" ? "is-active" : ""}
-                  onClick={() => setMethod("solana")}
+                  aria-selected={rail === "solana"}
+                  className={rail === "solana" ? "is-active" : ""}
+                  onClick={() => {
+                    setRail("solana");
+                    resetState();
+                  }}
                 >
-                  Connect a Solana wallet
+                  Solana (MWA / Wallet)
                 </button>
                 <button
                   type="button"
                   role="tab"
-                  aria-selected={method === "other"}
-                  className={method === "other" ? "is-active" : ""}
-                  onClick={() => setMethod("other")}
+                  aria-selected={rail === "evm"}
+                  className={rail === "evm" ? "is-active" : ""}
+                  onClick={() => {
+                    setRail("evm");
+                    resetState();
+                  }}
                 >
-                  Pay from another wallet
+                  EVM (WalletConnect)
                 </button>
               </div>
 
-              {method === "solana" ? (
+              <p className="cp-readonly" role="note">
+                {READ_ONLY_NOTICE}
+              </p>
+
+              {draft && (
+                <p className="cp-draft" role="status">
+                  Draft restored ({draft.corridor}
+                  {draft.amount ? ` · ${draft.amount}` : ""}) · ref {draft.nonce.slice(0, 8)}
+                </p>
+              )}
+
+              {rail === "solana" ? (
                 <div className="cp-method-panel" role="tabpanel">
                   <div className="cp-wallet-options" role="list">
                     {walletWorkspaces.map((workspace) => {
                       const wallet = wallets.find(
                         (candidate) => candidate.name.toLowerCase() === workspace.toLowerCase(),
                       );
-                      const isConnecting = pendingWorkspace === workspace;
-                      const iconSrc =
-                        wallet?.icon || `/wallets/${workspace.toLowerCase()}.svg`;
+                      const connecting = pendingWorkspace === workspace;
+                      const iconSrc = wallet?.icon || `/wallets/${workspace.toLowerCase()}.svg`;
                       return (
                         <button
                           key={workspace}
                           type="button"
                           role="listitem"
-                          className={`cp-wallet-option${isConnecting ? " is-connecting" : ""}`}
-                          disabled={connectWallet.isRunning || state === "connecting"}
+                          className={`cp-wallet-option${connecting ? " is-connecting" : ""}`}
+                          disabled={connectWallet.isRunning || isConnecting}
                           onClick={() => void connect(workspace)}
                         >
                           <span className="cp-wallet-icon" aria-hidden="true">
@@ -243,7 +365,7 @@ export default function ConnectPage({
                             )}
                           </span>
                           <span className="cp-wallet-name">{workspace}</span>
-                          {isConnecting ? (
+                          {connecting ? (
                             <span className="cp-spinner" aria-hidden="true" />
                           ) : (
                             <MdArrowForward size={20} className="cp-wallet-arrow" aria-hidden="true" />
@@ -256,122 +378,137 @@ export default function ConnectPage({
                       type="button"
                       role="listitem"
                       className="cp-wallet-option"
-                      onClick={() => setMethod("other")}
+                      onClick={() => setRail("evm")}
                     >
                       <span className="cp-wallet-icon" aria-hidden="true">
                         <OtherWalletsGlyph />
                       </span>
-                      <span className="cp-wallet-name">Other Solana wallets</span>
+                      <span className="cp-wallet-name">Other wallets (EVM)</span>
                       <MdArrowForward size={20} className="cp-wallet-arrow" aria-hidden="true" />
                     </button>
                   </div>
-
-                  {state === "connecting" && (
-                    <div className="cp-status" role="status" aria-live="polite">
-                      Connecting… Approve the request in your wallet app.
-                    </div>
-                  )}
-
-                  {state === "not-installed" && (
-                    <div className="cp-message cp-message--error" role="alert">
-                      Wallet not detected. Install or enable it, then refresh this page.
-                    </div>
-                  )}
-
-                  {state === "error" && (
-                    <div className="cp-message cp-message--error" role="alert">
-                      <p>Connection rejected or failed. Check your wallet and try again.</p>
-                      <Button kind="secondary" onClick={() => setState("default")}>
-                        Try again
-                      </Button>
-                    </div>
-                  )}
-
-                  {connectedWallet && (
-                    <div className="cp-connected">
-                      <p>
-                        Connected:{" "}
-                        <strong>{formatWalletAddress(connectedWallet.account.address)}</strong>
-                      </p>
-                      <Button onClick={() => go("/app")}>Continue to dashboard</Button>
-                    </div>
-                  )}
-
-                  <p className="cp-footnote">
-                    Wallet not installed?{" "}
-                    <button
-                      type="button"
-                      className="cp-footnote-link"
-                      onClick={() => setState("not-installed")}
-                    >
-                      Get a wallet
-                    </button>
-                  </p>
                 </div>
               ) : (
                 <div className="cp-other-wallet" role="tabpanel">
-                  <div className="cp-asset-grid" role="radiogroup" aria-label="Choose asset">
-                    {OTHER_ASSETS.map((asset) => {
-                      const selected = asset.id === assetId;
+                  <div className="cp-asset-grid" role="radiogroup" aria-label="Choose network">
+                    {EVM_CHAINS.map((chain) => {
+                      const selected = chain.id === evmChainId;
                       return (
                         <button
-                          key={asset.id}
+                          key={chain.id}
                           type="button"
                           role="radio"
                           aria-checked={selected}
                           className={`cp-asset-card${selected ? " is-active" : ""}`}
-                          onClick={() => setAssetId(asset.id)}
+                          onClick={() => setEvmChainId(chain.id)}
                         >
-                          <span
-                            className="cp-asset-logo"
-                            style={{ color: asset.color }}
-                            aria-hidden="true"
-                          >
-                            <asset.Icon size={22} />
-                          </span>
                           <span className="cp-asset-copy">
-                            <strong>{asset.name}</strong>
-                            <span>{asset.ticker}</span>
+                            <strong>{chain.name}</strong>
+                            <span>{chain.fundingNote}</span>
                           </span>
-                          {selected && (
-                            <MdCheck size={18} className="cp-asset-check" aria-hidden="true" />
-                          )}
+                          <span className="cp-asset-radio" aria-hidden="true">
+                            {selected && <MdCheck size={16} className="cp-asset-check" />}
+                          </span>
                         </button>
                       );
                     })}
                   </div>
+                  {injectedEvm || walletConnectConfigured ? (
+                    <button
+                      type="button"
+                      className="cp-deposit-action"
+                      disabled={isConnecting}
+                      onClick={() => void connectEvmChain()}
+                    >
+                      {injectedEvm ? "Connect browser wallet" : "Connect with WalletConnect"}
+                      <MdArrowForward size={16} aria-hidden="true" />
+                    </button>
+                  ) : mobileBrowser ? (
+                    <a
+                      className="cp-deposit-action"
+                      href={currentPageUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Open in wallet app
+                      <MdArrowForward size={16} aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      className="cp-deposit-action"
+                      disabled={isConnecting}
+                      onClick={() => void connectEvmChain()}
+                    >
+                      Connect browser wallet
+                      <MdArrowForward size={16} aria-hidden="true" />
+                    </button>
+                  )}
+                  {!injectedEvm && !walletConnectConfigured && (
+                    <p className="cp-footnote">{WALLETCONNECT_UNAVAILABLE_MESSAGE}</p>
+                  )}
+                </div>
+              )}
 
-                  {(() => {
-                    const asset = OTHER_ASSETS.find((item) => item.id === assetId) ?? OTHER_ASSETS[0];
-                    return (
-                      <div className="cp-deposit">
-                        <div className="cp-deposit-head">
-                          <span className="cp-deposit-icon" aria-hidden="true">
-                            <MdQrCode2 size={26} />
-                          </span>
-                          <div className="cp-deposit-copy">
-                            <strong>Send {asset.ticker} from another wallet</strong>
-                            <span>{asset.network}</span>
-                          </div>
-                          <span className="cp-deposit-status">Not enabled yet</span>
-                        </div>
-                        <p className="cp-deposit-note">
-                          {asset.name} deposits are not enabled yet. A live QR code and deposit
-                          address will appear here when {asset.name} support is turned on. You can
-                          send with a Solana wallet today.
-                        </p>
-                        <button
-                          type="button"
-                          className="cp-deposit-action"
-                          onClick={() => setMethod("solana")}
-                        >
-                          Connect a Solana wallet
-                          <MdArrowForward size={16} aria-hidden="true" />
+              {statusText && state !== "error" && (
+                <p className="cp-status" role="status" aria-live="polite">
+                  {statusText}
+                </p>
+              )}
+
+              {state === "connected" && attachedAddress && (
+                <div className="cp-connected">
+                  <p>
+                    Connected:{" "}
+                    <strong>{formatWalletAddress(attachedAddress)}</strong>
+                    {rail === "evm" && <> · Balance {evmBalance} ETH (read-only)</>}
+                  </p>
+                  {rail === "solana" ? (
+                    <Button onClick={() => go("/app")}>Continue to dashboard</Button>
+                  ) : (
+                    <Button onClick={() => go("/app")}>Continue to send</Button>
+                  )}
+                  {!showFallback && (
+                    <button
+                      type="button"
+                      className="cp-footnote-link"
+                      onClick={() => setShowFallback(true)}
+                    >
+                      Use QR or address fallback at send
+                    </button>
+                  )}
+                  {showFallback && (
+                    <div className="cp-fallback">
+                      <span className="cp-fallback__qr" aria-hidden="true">
+                        <QRCodeSVG value={attachedAddress} size={112} marginSize={1} />
+                      </span>
+                      <div>
+                        <strong>One-time address fallback</strong>
+                        <code>{attachedAddress}</code>
+                        <button type="button" className="cp-footnote-link" onClick={() => void copyAddress()}>
+                          <MdContentCopy size={13} aria-hidden="true" /> {copied ? "Copied" : "Copy address"}
                         </button>
                       </div>
-                    );
-                  })()}
+                    </div>
+                  )}
                 </div>
+              )}
+
+              {rail === "solana" && (
+                <p className="cp-footnote">
+                  Trouble connecting?{" "}
+                  <button
+                    type="button"
+                    className="cp-footnote-link"
+                    onClick={() => {
+                      clearMwaAuthToken();
+                      clearTransferDraft();
+                      resetState();
+                    }}
+                  >
+                    Reset connection
+                  </button>
+                </p>
               )}
             </div>
           </div>

@@ -5,10 +5,8 @@ import {
   MdAccountBalanceWallet,
   MdArrowForward,
   MdCheck,
-  MdClose,
   MdKeyboardArrowDown,
   MdLock,
-  MdMenu,
   MdPayments,
   MdSend,
   MdVerified,
@@ -23,7 +21,7 @@ import { BusinessVerificationVisual, PayrollFeaturePreview, type PayrollFeatureI
 import { WaitlistSection, scrollToWaitlist } from "./WaitlistSection";
 import { readSenderDisplayName } from "../lib/senderProfile";
 import { type SolanaClient } from "../lib/solana/client";
-import { Button, StaavloLogo, ThemeButton } from "../components/AppShared";
+import { Button, MenuIcon, StaavloLogo, ThemeButton } from "../components/AppShared";
 import { SectionHeading } from "../components/ui/SectionHeading";
 import { SiteFooter } from "./SiteFooter";
 import "./landing.css";
@@ -340,7 +338,7 @@ export default function BusinessPage({
               aria-label="Toggle menu"
               aria-expanded={open}
             >
-              {open ? <MdClose /> : <MdMenu />}
+              <MenuIcon open={open} />
             </button>
           </div>
         </div>
@@ -408,7 +406,6 @@ export default function BusinessPage({
               className="gf-hero__title gf-hero__title--stretch"
               text="Pay your team in one run."
             />
-            <h2 className="gf-hero__subtitle">Payroll is coming soon.</h2>
             <p className="gf-hero__text">
               Pay your team across Africa from anywhere. Fund payroll from your crypto wallet and
               your staff receive local money.

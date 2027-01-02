@@ -1,13 +1,13 @@
 {
-  "name": "Staavlo — Send crypto, receive local money",
+  "name": "Staavlo",
   "short_name": "Staavlo",
-  "description": "Send crypto from any wallet. Recipients receive local money across Africa by link — no wallet needed.",
+  "description": "Send crypto from any wallet. Recipients receive local money across Africa by link. No wallet needed.",
   "start_url": "/connect",
-  "scope": "/connect",
+  "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0D0E0E",
-  "theme_color": "#0D0E0E",
+  "background_color": "#0B1A16",
+  "theme_color": "#20463B",
   "icons": [
     {
       "src": "/icon-192.png",

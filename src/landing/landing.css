@@ -10644,7 +10644,7 @@
 }
 
 .gf-map-svg {
-  width: min(520px, 100%);
+  width: min(460px, 100%);
   height: auto;
   overflow: visible;
 }
@@ -10897,4 +10897,217 @@
     color: #090909;
     border: 0;
   }
+}
+
+/* ==========================================================================
+   Production pass: chrome, hamburger, landing, coverage clipping, previews
+   ========================================================================== */
+
+/* 1. Remove the stray dark line under the navbar in both themes. */
+.gf-header {
+  border: 0;
+  border-bottom: 0;
+  box-shadow: none;
+  background-image: none;
+}
+.gf-header--scrolled {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 12px 40px rgba(0, 0, 0, 0.35);
+}
+.gf-header--open,
+.gf-header--open.gf-header--scrolled {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: none;
+}
+.gf-header::before,
+.gf-header::after,
+.gf-header__inner::before,
+.gf-header__inner::after {
+  content: none;
+  border: 0;
+  box-shadow: none;
+  background: none;
+}
+
+/* 2. Hamburger to close morph: three equal bars from one fixed box. */
+.gf-burger {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  width: 22px;
+  height: 18px;
+  transform-box: fill-box;
+  transform-origin: center;
+  pointer-events: none;
+}
+.gf-burger__bar {
+  display: block;
+  width: 22px;
+  height: 2px;
+  border-radius: 999px;
+  background: currentColor;
+  transform-origin: center center;
+  transition:
+    transform 0.22s cubic-bezier(0.22, 0.61, 0.36, 1),
+    opacity 0.16s ease;
+}
+.gf-burger.is-open .gf-burger__bar:nth-child(1) {
+  transform: translateY(7px) rotate(45deg);
+}
+.gf-burger.is-open .gf-burger__bar:nth-child(2) {
+  opacity: 0;
+  transform: scaleX(0.2);
+}
+.gf-burger.is-open .gf-burger__bar:nth-child(3) {
+  transform: translateY(-7px) rotate(-45deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gf-burger__bar {
+    transition: none;
+  }
+}
+
+/* 3. "How your money travels": numbers 1, 2, 3 only on the step cards. */
+.gf-flow__steps {
+  list-style: none;
+  counter-reset: gf-flow-step;
+}
+.gf-flow__link {
+  list-style: none;
+  counter-increment: none;
+}
+.gf-flow__node {
+  counter-increment: gf-flow-step;
+  position: relative;
+}
+.gf-flow__node::before {
+  content: counter(gf-flow-step);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gf-lime) 55%, var(--gf-surface));
+  color: #090909;
+  font-family: var(--gf-font-heading);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+.gf-flow__node::marker {
+  content: "";
+}
+
+/* 4. Hero spacing on small viewports. */
+@media (max-width: 767px) {
+  .gf-hero {
+    padding: 84px 0 36px;
+  }
+  .gf-hero__inner {
+    gap: 20px;
+  }
+  .gf-hero__inner--landing,
+  .gf-hero__inner--split {
+    gap: 18px;
+  }
+  .gf-hero__title {
+    margin-bottom: 10px;
+  }
+  .gf-hero__subtitle {
+    margin-top: 6px;
+  }
+  .gf-hero__text {
+    margin-top: 8px;
+  }
+  .gf-hero__buttons {
+    margin-top: 16px;
+  }
+  .gf-hero__visual {
+    margin-top: 8px;
+  }
+  .gf-feature--business {
+    margin-top: 4px;
+  }
+  .gf-business-steps {
+    gap: 12px;
+  }
+  .gf-business-step + .gf-business-step::before,
+  .gf-business-step__number {
+    margin-bottom: 6px;
+  }
+  .gf-preview-stage {
+    margin-top: 14px;
+    padding: 20px 14px 14px;
+  }
+}
+
+/* 5. People checklist note. */
+.gf-before__note {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--gf-line);
+  background: color-mix(in srgb, var(--gf-deep-green) 6%, var(--gf-surface));
+  color: var(--gf-text-muted);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.dark .gf-before__note {
+  background: color-mix(in srgb, var(--gf-lime) 7%, var(--gf-surface));
+}
+
+/* 6. Coverage map: always clip inside its parent, expanded mode and drag-pan. */
+.gf-map-wrap,
+.gf-map-stage,
+.gf-map-canvas {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+.gf-map-stage {
+  contain: paint;
+}
+.gf-map-svg {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+}
+.gf-map-canvas {
+  touch-action: pan-y;
+}
+.gf-map-canvas.is-pannable {
+  cursor: grab;
+  touch-action: none;
+}
+.gf-map-canvas.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+@media (max-width: 767px) {
+  .gf-map-zoom button {
+    min-width: 40px;
+    height: 40px;
+  }
+  .gf-coverage-table-wrap {
+    overflow-x: auto;
+  }
+  .gf-coverage-table td,
+  .gf-coverage-table th {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+  .gf-coverage-table tbody tr {
+    min-height: 44px;
+  }
+}
+
+/* 7. UI preview label on business payroll previews. */
+.gf-preview-label {
+  max-width: calc(100% - 24px);
+  text-align: right;
+  white-space: normal;
 }

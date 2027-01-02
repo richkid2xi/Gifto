@@ -1512,7 +1512,7 @@ export default function ClaimExperience() {
     setFlow(readFlow(giftId));
     setState("loading");
     setLoadError("");
-    document.title = "Receive your gift · Staavlo";
+    document.title = "Staavlo: Receive Your Gift";
     let robots = document.querySelector('meta[name="robots"]') as HTMLMetaElement | null;
     if (!robots) {
       robots = document.createElement("meta");

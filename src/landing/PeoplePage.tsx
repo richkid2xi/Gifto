@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useClient } from "@solana/react";
 import { useConnectedWallet } from "@solana/kit-plugin-wallet/react";
 import {
@@ -7,7 +7,6 @@ import {
   MdChat,
   MdChatBubble,
   MdCheck,
-  MdClose,
   MdEmergency,
   MdFavorite,
   MdGroup,
@@ -16,7 +15,6 @@ import {
   MdStorefront,
   MdKeyboardArrowDown,
   MdLock,
-  MdMenu,
   MdMessage,
   MdPayments,
   MdReplay,
@@ -32,42 +30,11 @@ import { useHeroFloat } from "./useHeroFloat";
 import { useCardLight } from "./useCardLight";
 import { readSenderDisplayName } from "../lib/senderProfile";
 import { type SolanaClient } from "../lib/solana/client";
-import { Button, Modal, StaavloLogo, ThemeButton } from "../components/AppShared";
+import { Button, MenuIcon, Modal, StaavloLogo, ThemeButton } from "../components/AppShared";
 import { SectionHeading } from "../components/ui/SectionHeading";
 import { SiteFooter } from "./SiteFooter";
 import LegalModal from "../legal/LegalModal";
 import "./landing.css";
-
-function StretchHeadline({ text, className }: { text: string; className?: string }) {
-  let letterIndex = 0;
-  const words = text.split(" ");
-  return (
-    <h1 className={className} aria-label={text}>
-      <span className="gf-hero__headline" aria-hidden="true">
-        {words.map((word, wordIndex) => (
-          <Fragment key={`${word}-${wordIndex}`}>
-            <span className="gf-hero__word">
-              {Array.from(word).map((letter, index) => {
-                const currentIndex = letterIndex;
-                letterIndex += 1;
-                return (
-                  <span
-                    key={index}
-                    className="gf-hero__letter"
-                    style={{ "--gf-letter-index": currentIndex } as CSSProperties}
-                  >
-                    {letter}
-                  </span>
-                );
-              })}
-            </span>
-            {wordIndex < words.length - 1 ? " " : null}
-          </Fragment>
-        ))}
-      </span>
-    </h1>
-  );
-}
 
 export default function PeoplePage({
   go,
@@ -353,8 +320,12 @@ export default function PeoplePage({
       "No. They only need their payout details. More places are being added.",
     ],
     [
+      "When is the quote locked?",
+      "You approve the outbound transfer first. Staavlo then locks a live quote and converts supported inputs to USDC under the hood.",
+    ],
+    [
       "What happens if they do not claim it?",
-      "The transfer is held in escrow. When it expires unclaimed, you can reclaim the full locked amount.",
+      "USDC stays in a per-transfer Solana escrow until it is claimed. When the link expires unclaimed, you reclaim the locked USDC back to your wallet.",
     ],
     [
       "What does Staavlo charge?",
@@ -436,7 +407,7 @@ export default function PeoplePage({
               aria-label="Toggle menu"
               aria-expanded={open}
             >
-              {open ? <MdClose /> : <MdMenu />}
+              <MenuIcon open={open} />
             </button>
           </div>
         </div>
@@ -496,10 +467,7 @@ export default function PeoplePage({
         <HeroGridTrail reducedMotion={reducedMotion} />
         <div className="gf-hero__inner container gf-hero__inner--split">
           <div className="gf-hero__copy">
-            <StretchHeadline
-              className="gf-hero__title gf-hero__title--stretch"
-              text="Send crypto with a link."
-            />
+            <h1 className="gf-hero__title">Send crypto with a link.</h1>
             <h2 className="gf-hero__subtitle">
               <span className="gf-hero__accent">No sign-up to send</span>
             </h2>
@@ -635,6 +603,11 @@ export default function PeoplePage({
                 style={{ width: `${(beforeCount / 3) * 100}%` }}
               />
             </div>
+            <p className="gf-before__note">
+              On approval, Staavlo locks a live quote and converts supported inputs to USDC. USDC is
+              held in escrow for each transfer, and an expired transfer can be reclaimed as USDC back
+              to your wallet.
+            </p>
             <ul className="gf-before__list">
               {[
                 {
@@ -786,7 +759,6 @@ export default function PeoplePage({
             items: [
               { label: "Available now: SOL and USDC on Solana." },
               { label: "Coming soon: Bitcoin and Ethereum." },
-              { label: "More countries coming soon" },
             ],
           },
           {

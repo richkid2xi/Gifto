@@ -28,6 +28,16 @@ export function StaavloLogo({ onClick, dark }: { onClick?: () => void; dark?: bo
   );
 }
 
+export function MenuIcon({ open }: { open: boolean }) {
+  return (
+    <span className={`gf-burger${open ? " is-open" : ""}`} aria-hidden="true">
+      <span className="gf-burger__bar" />
+      <span className="gf-burger__bar" />
+      <span className="gf-burger__bar" />
+    </span>
+  );
+}
+
 export function Button({
   children,
   kind = "primary",

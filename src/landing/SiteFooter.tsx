@@ -64,7 +64,7 @@ export function SiteFooter({
               <span key={item}>{item}</span>
             ))}
           </div>
-          <div className="gf-footer__copy">© 2026 Staavlo</div>
+          <div className="gf-footer__copy">© 2027 Staavlo</div>
         </div>
         <div className="gf-footer__watermark" aria-hidden="true" />
       </div>

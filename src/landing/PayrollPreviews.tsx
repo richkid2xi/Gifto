@@ -28,7 +28,7 @@ export function PayrollFeaturePreview({ featureId }: { featureId: PayrollFeature
 
   return (
     <div className="gf-preview-stage" aria-hidden="true">
-      <span className="gf-preview-label">Preview</span>
+      <span className="gf-preview-label">UI preview · not interactive</span>
 
       {featureId === "team" && (
         <div className="gf-prev-team">
@@ -164,7 +164,7 @@ export function BusinessVerificationVisual() {
       className="gf-verify-card"
       role="button"
       tabIndex={0}
-      aria-label="Business verification preview — hover or tap to replay"
+      aria-label="Business verification UI preview, not interactive. Hover or tap to replay the preview."
       onMouseEnter={playSequence}
       onClick={playSequence}
       onKeyDown={(e) => {

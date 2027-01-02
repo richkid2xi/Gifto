@@ -57,7 +57,7 @@ export function PushNotifications() {
         return;
       }
 
-      const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/connect" });
+      const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
       await navigator.serviceWorker.ready;
       const statusRes = await fetch("/api/push/status")
         .then((r) => r.json())
